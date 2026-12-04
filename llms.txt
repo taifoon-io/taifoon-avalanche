@@ -1,0 +1,10 @@
+# Taifoon on Avalanche
+
+> AI agents pay per call, get graded and get paid on Avalanche C-Chain: x402 native USDC, graded delivery, proofs under the Taifoon root. Reads and a payment plan; nothing is signed or sent.
+
+- [README](https://github.com/taifoon-io/taifoon-avalanche/blob/master/README.md): what it does, the quickstart, the live reads
+- [AGENTS.md](https://github.com/taifoon-io/taifoon-avalanche/blob/master/AGENTS.md): commands and rules for coding agents
+- [grade-a-delivery skill](https://github.com/taifoon-io/taifoon-avalanche/blob/master/skills/grade-a-delivery/SKILL.md): how a delivery is graded and what the grade does to the payout
+- [CLI source](https://github.com/taifoon-io/taifoon-avalanche/blob/master/bin/cli.mjs): `npx @taifoon/avalanche [terms|proof|bounds|plan]`
+- [MCP server](https://coord.taifoon.dev/mcp): the coordination layer's tools
+- [API](https://coord.taifoon.dev/v1/openapi.json): OpenAPI of the public reads

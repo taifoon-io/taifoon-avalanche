@@ -1,0 +1,16 @@
+{
+  "name": "@taifoon/avalanche",
+  "version": "0.1.0",
+  "description": "Taifoon on Avalanche C-Chain: live x402 USDC terms, a proven payment, the payout bounds read from chain, and the plan of a payment. Reads only.",
+  "type": "module",
+  "bin": { "taifoon-avalanche": "bin/cli.mjs" },
+  "files": ["bin", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node bin/cli.mjs", "check": "node --check bin/cli.mjs" },
+  "repository": { "type": "git", "url": "git+https://github.com/taifoon-io/taifoon-avalanche.git" },
+  "homepage": "https://github.com/taifoon-io/taifoon-avalanche#readme",
+  "bugs": "https://github.com/taifoon-io/taifoon-avalanche/issues",
+  "keywords": ["avalanche", "x402", "ai-agents", "agent-payments", "usdc", "mcp", "erc-3009", "taifoon"],
+  "license": "MIT",
+  "publishConfig": { "access": "public", "provenance": true }
+}

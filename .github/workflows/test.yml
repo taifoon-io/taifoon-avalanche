@@ -25,5 +25,5 @@ jobs:
           grep -q '"proof_state": "proven"' proof.out
           grep -q '"paused": false' bounds.out
       - run: npm pack --dry-run
-      - name: no key or owner address in the package output
-        run: "! grep -iE 'private|0x14C4274110|0x375C9DF5' *.out"
+      - name: no owner, signer or key field in the output
+        run: "! grep -iE '\"(owner|signer)\"|private' *.out"

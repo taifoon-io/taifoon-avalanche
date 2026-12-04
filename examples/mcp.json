@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "taifoon": { "url": "https://coord.taifoon.dev/mcp" }
+  }
+}

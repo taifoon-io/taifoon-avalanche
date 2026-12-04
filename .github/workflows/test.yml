@@ -11,4 +11,19 @@ jobs:
       - uses: foundry-rs/foundry-toolchain@v1
       - run: ./setup-libs.sh
       - run: forge test
-      - run: node --check demo/reads.mjs
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --check bin/cli.mjs
+      - name: live reads (402 terms, proof, bounds, plan); nothing is signed or sent
+        run: |
+          for c in terms proof bounds plan; do node bin/cli.mjs "$c" > "$c.out" || { cat "$c.out"; exit 1; }; done
+          grep -q '"http": 402' terms.out
+          grep -q '"proof_state": "proven"' proof.out
+          grep -q '"paused": false' bounds.out
+      - run: npm pack --dry-run
+      - name: no key or owner address in the package output
+        run: "! grep -iE 'private|0x14C4274110|0x375C9DF5' *.out"

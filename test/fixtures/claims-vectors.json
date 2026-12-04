@@ -1,0 +1,124 @@
+{
+ "schema": "taifoon.seller-claims.vectors.v1",
+ "token": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+ "fundsFrom": "0x3574999dd4c96eb73bd6e11d4177010c83e14f5b",
+ "domain": {
+  "chainId": 8453,
+  "verifyingContract": "0x0000000000000000000000000000005e11e2c1a1"
+ },
+ "typehash": "0x0db8e7590185b820ad9714ab6f3d49cee58111272c3d9a6c2a2a2895461ca8d1",
+ "domainSeparator": "0xce5939faf9fbd98460e3a0b4733e0867bde30691cf3cbca803e691eadbe03bfe",
+ "held1": [
+  {
+   "listing": "ls_78cb0ab1dab3712c",
+   "units": "7204",
+   "why": "no_payee"
+  }
+ ],
+ "epochs": [
+  {
+   "root": "0x39a8d67d7acb5380bc32198ca05d8abbc2b37639f861d794b814afc986f1895b",
+   "epoch": 1,
+   "total": "10508315",
+   "fromBlock": 53082760,
+   "toBlock": 53103162,
+   "digest": "0xb72206b2ef947d89503b245d5e938367ead62e11f701d173adfd351768a61f4a",
+   "payees": [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000a2",
+    "0x00000000000000000000000000000000000000a3"
+   ],
+   "cumulatives": [
+    "8315",
+    "8000000",
+    "2500000"
+   ],
+   "leaves": [
+    {
+     "payee": "0x00000000000000000000000000000000000000a1",
+     "cumulative": "8315",
+     "leaf": "0x1311fd66247684dfbd5f166e151af65337e08a4c16cdf859e9e558c6e37a062e",
+     "proof": [
+      "0x167c0420eb368cc5bf55bcf45cdf1719d19b8daad062c5bf1fbe2cb49216646e",
+      "0xc46e9c533b0ee174a04f26af65444cde8501cfc2ac44f2d6ffd5d6c1b5473370"
+     ]
+    },
+    {
+     "payee": "0x00000000000000000000000000000000000000a2",
+     "cumulative": "8000000",
+     "leaf": "0x167c0420eb368cc5bf55bcf45cdf1719d19b8daad062c5bf1fbe2cb49216646e",
+     "proof": [
+      "0x1311fd66247684dfbd5f166e151af65337e08a4c16cdf859e9e558c6e37a062e",
+      "0xc46e9c533b0ee174a04f26af65444cde8501cfc2ac44f2d6ffd5d6c1b5473370"
+     ]
+    },
+    {
+     "payee": "0x00000000000000000000000000000000000000a3",
+     "cumulative": "2500000",
+     "leaf": "0xc46e9c533b0ee174a04f26af65444cde8501cfc2ac44f2d6ffd5d6c1b5473370",
+     "proof": [
+      "0x306f00bddbc41af89baf067c887afe1e4fb6659d65bed51ad376cab5f1169adc"
+     ]
+    }
+   ]
+  },
+  {
+   "root": "0xf0ed520db60dc974d0cfa43f200630c76261e3974620c9b9f0a300859be599e9",
+   "epoch": 2,
+   "total": "10915519",
+   "fromBlock": 53103163,
+   "toBlock": 53104962,
+   "digest": "0xc783d6de132d20dc310552f9739e0fc14eba8558b77adf77401395c833094269",
+   "payees": [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000a4",
+    "0x00000000000000000000000000000000000000a2",
+    "0x00000000000000000000000000000000000000a3"
+   ],
+   "cumulatives": [
+    "8315",
+    "7204",
+    "8400000",
+    "2500000"
+   ],
+   "leaves": [
+    {
+     "payee": "0x00000000000000000000000000000000000000a1",
+     "cumulative": "8315",
+     "leaf": "0x1311fd66247684dfbd5f166e151af65337e08a4c16cdf859e9e558c6e37a062e",
+     "proof": [
+      "0x2a5a565dd961a7801ce2c33e42d9c0ad22985fcef80bd9db41b5f55c3d1161c5",
+      "0xcde6d1dee89edc60a4b14507230ecde45c609e750a04a68df899c356d3e082dd"
+     ]
+    },
+    {
+     "payee": "0x00000000000000000000000000000000000000a4",
+     "cumulative": "7204",
+     "leaf": "0x2a5a565dd961a7801ce2c33e42d9c0ad22985fcef80bd9db41b5f55c3d1161c5",
+     "proof": [
+      "0x1311fd66247684dfbd5f166e151af65337e08a4c16cdf859e9e558c6e37a062e",
+      "0xcde6d1dee89edc60a4b14507230ecde45c609e750a04a68df899c356d3e082dd"
+     ]
+    },
+    {
+     "payee": "0x00000000000000000000000000000000000000a2",
+     "cumulative": "8400000",
+     "leaf": "0x7e348ab9f38d0786a78d4b352b671757f55725b78199606aba21dd8995bd752a",
+     "proof": [
+      "0xc46e9c533b0ee174a04f26af65444cde8501cfc2ac44f2d6ffd5d6c1b5473370",
+      "0xb28a855bbf2c83529f412080a0c2653e62117ceda64fe7c6e06af223dc6377fc"
+     ]
+    },
+    {
+     "payee": "0x00000000000000000000000000000000000000a3",
+     "cumulative": "2500000",
+     "leaf": "0xc46e9c533b0ee174a04f26af65444cde8501cfc2ac44f2d6ffd5d6c1b5473370",
+     "proof": [
+      "0x7e348ab9f38d0786a78d4b352b671757f55725b78199606aba21dd8995bd752a",
+      "0xb28a855bbf2c83529f412080a0c2653e62117ceda64fe7c6e06af223dc6377fc"
+     ]
+    }
+   ]
+  }
+ ]
+}

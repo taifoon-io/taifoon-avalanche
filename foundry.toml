@@ -1,0 +1,17 @@
+# TaifoonSellerClaims as deployed on Avalanche C-Chain: via-IR, no metadata, Cancun, solc 0.8.24, optimizer 200 runs.
+[profile.default]
+src            = "src"
+out            = "out"
+test           = "test"
+libs           = ["lib"]
+optimizer      = true
+optimizer_runs = 200
+via_ir         = true
+solc           = "0.8.24"
+evm_version    = "cancun"
+bytecode_hash  = "none"
+cbor_metadata  = false
+fs_permissions = [{ access = "read", path = "./test/fixtures" }]
+
+[fuzz]
+runs = 10000

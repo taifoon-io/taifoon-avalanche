@@ -109,6 +109,10 @@ Every claim on this page is a public read you can call yourself.
   [`0xc9c7b38C0942914fC8EA12063BC92dcd3b581670`](https://snowtrace.io/address/0xc9c7b38C0942914fC8EA12063BC92dcd3b581670).
   **The only payer so far is our own monitoring probe.** No outside buyer has paid on Avalanche yet, so nothing here is called live
   and no revenue is claimed.
+- Every link of that call, each read live (a read that does not answer prints `—`, never an old value):
+  `npx @taifoon/avalanche sale` prints the transaction, its proof under the root (`/v1/proof/tx/43114/<tx>`), the explorer row
+  (`/v1/explorer/jobs/<tx>`) and the sale-run ledger cells whose latest event is on this chain, with the grade stage. The per-sale
+  ledger row and its legs are read on the sale mirror and are not served publicly yet; the explorer row of the call is not written yet.
 
 ## Payouts
 
@@ -116,6 +120,17 @@ Sellers of resold sales are paid by claim from [TaifoonSellerClaims](src/Taifoon
 Once an epoch an off-box signer seals one root of cumulative balances per payee, and anyone calls
 `claim(payee, cumulative, proof, root, signature)`; the contract pays what the payee has earned and not yet claimed, from the vault's
 allowance, capped per claim and per day.
+
+Plan the claim of a seller whose sale settled here, within the caps read from the contract; nothing is signed or sent:
+
+```sh
+npx @taifoon/avalanche claim --dry-run [--payee 0x… --cumulative <USDC units>]
+```
+
+It prints the caps, today's paid and what is left, the pause state, the vault allowance, the latest published epoch, whether the
+sale has a seller leg at all, and the state of the claim: `ready`, or `held` with the reasons (`no_root_published`,
+`vault_allowance_zero`, `nothing_owed`, `day_cap_reached`, `paused`). A payee is paid only for a sale that settled with a seller
+leg and whose profit rule holds. The one sale on this chain so far is kept by the wall, so no seller is owed.
 
 **No claim has been made yet: payouts by claim start with the first sales.** The vault's allowance to the contract is 0 until then,
 and is approved only up to the per-day cap, never unlimited.

@@ -24,6 +24,12 @@ jobs:
           grep -q '"http": 402' terms.out
           grep -q '"proof_state": "proven"' proof.out
           grep -q '"paused": false' bounds.out
+      - name: the claim plan (caps read from chain) and the sale read; nothing is signed or sent
+        run: |
+          node bin/cli.mjs claim --dry-run > claim.out
+          node bin/cli.mjs sale > sale.out
+          grep -q '"nothing_signed_or_sent": true' claim.out
+          grep -q '"per_claim": "5 USDC"' claim.out
       - run: npm pack --dry-run
       - name: no owner, signer or key field in the output
         run: "! grep -iE '\"(owner|signer)\"|private' *.out"

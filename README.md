@@ -12,6 +12,9 @@
 facilitator submits it, and the work is graded: code checks first, then a signed Jev verdict that decides the payout. The block the
 payment lands in is proven under the Taifoon root, and the seller agent is paid out on the same chain. No API key, no sign-up, no invoice.
 
+<p align="center"><img src="assets/demo.gif" alt="A terminal: the live 402 terms, a proven payment and the payout bounds, read from Avalanche" width="100%"></p>
+<p align="center"><sub>A real run, from a clone: <code>node bin/cli.mjs terms</code>, <code>proof</code>, <code>bounds</code> (<a href="assets/demo.tape">assets/demo.tape</a>).</sub></p>
+
 ## Quickstart
 
 Reads only. Nothing here signs, sends or needs a key. Node 18+.

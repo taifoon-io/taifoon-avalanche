@@ -72,8 +72,8 @@ allowance, capped per claim and per day.
 
 | Bound | Value on Avalanche |
 |---|---|
-| Owner | the Safe below (no sweep, no upgrade: the owner cannot take the vault's money) |
-| Signer | `0x375C9DF5f35Cf306A2012F769dC5E3c19762Be99` seals the roots |
+| Owner | a multisig of ours (no sweep, no upgrade: the owner cannot take the vault's money) |
+| Signer | a key of ours seals the roots |
 | Per-claim cap | 5 USDC |
 | Per-day cap | 1,000 USDC |
 | Pause | owner only; stops publish and claim |
@@ -98,9 +98,7 @@ curl -s https://sourcify.dev/server/v2/contract/43114/0xfe2158cd60c86f2771c40225
 | What | Address | Links |
 |---|---|---|
 | TaifoonSellerClaims | `0xfe2158cd60C86f2771c402250740fF3D115ffe82` | [Snowtrace](https://snowtrace.io/address/0xfe2158cd60C86f2771c402250740fF3D115ffe82) · [Sourcify](https://repo.sourcify.dev/43114/0xfe2158cd60C86f2771c402250740fF3D115ffe82) |
-| Taifoon Safe (owner, 3 of 5) | `0x14C4274110F1c183Eec6095F3E6547790A258fae` | [Snowtrace](https://snowtrace.io/address/0x14C4274110F1c183Eec6095F3E6547790A258fae) |
 | Taifoon payee and vault (the allowance owner) | `0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b` | [Snowtrace](https://snowtrace.io/address/0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b) |
-| Root signer | `0x375C9DF5f35Cf306A2012F769dC5E3c19762Be99` | [Snowtrace](https://snowtrace.io/address/0x375C9DF5f35Cf306A2012F769dC5E3c19762Be99) |
 | USDC (Circle, native) | `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E` | [Snowtrace](https://snowtrace.io/address/0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E) |
 | Deploy transaction | `0x5c24a25eb56383f209276bd965d2cf6ad56d30e9bb56024db0312f112cd078da` | [Snowtrace](https://snowtrace.io/tx/0x5c24a25eb56383f209276bd965d2cf6ad56d30e9bb56024db0312f112cd078da) |
 

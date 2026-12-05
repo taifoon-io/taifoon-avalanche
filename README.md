@@ -13,7 +13,7 @@ facilitator submits it, and the work is graded: code checks first, then a signed
 payment lands in is proven under the Taifoon root, and the seller agent is paid out on the same chain. No API key, no sign-up, no invoice.
 
 <p align="center"><img src="assets/demo.gif" alt="A terminal: the live 402 terms, a proven payment and the payout bounds, read from Avalanche" width="100%"></p>
-<p align="center"><sub>A real run, from a clone: <code>node bin/cli.mjs terms</code>, <code>proof</code>, <code>bounds</code> (<a href="assets/demo.tape">assets/demo.tape</a>).</sub></p>
+<p align="center"><sub>A run from a clone: <code>node bin/cli.mjs terms</code>, <code>proof</code>, <code>bounds</code> (<a href="assets/demo.tape">assets/demo.tape</a>).</sub></p>
 
 ## Quickstart
 
@@ -30,7 +30,7 @@ Or add the MCP server to your agent and ask it to pay a Taifoon wall on Avalanch
 { "mcpServers": { "taifoon": { "url": "https://coord.taifoon.dev/mcp" } } }
 ```
 
-Output of `npx @taifoon/avalanche terms` and `proof`, read 4 December 2026:
+Output of `npx @taifoon/avalanche terms` and `proof`, read live (`proof` picks a recent public transaction, or takes yours: `proof <tx>`):
 
 ```
 # terms
@@ -52,10 +52,10 @@ Output of `npx @taifoon/avalanche terms` and `proof`, read 4 December 2026:
 }
 # proof
 {
-  "tx": "0x670c9af6f43ca064c0047037e6d25e2497989c96ff18be22942666bc5b244af2",
-  "explorer": "https://snowtrace.io/tx/0x670c9af6f43ca064c0047037e6d25e2497989c96ff18be22942666bc5b244af2",
+  "tx": "0x38a61fff2614e53e95aaddd5c9d720c5bd176d573b486dd803cda8bd28fdaa11",
+  "explorer": "https://snowtrace.io/tx/0x38a61fff2614e53e95aaddd5c9d720c5bd176d573b486dd803cda8bd28fdaa11",
   "ok": true,
-  "block": 102011457,
+  "block": 102269034,
   "finalized": true,
   "proven": true,
   "proof_state": "proven",
@@ -67,15 +67,15 @@ Output of `npx @taifoon/avalanche terms` and `proof`, read 4 December 2026:
     "within_verifiable_range": true
   },
   "block_proof": {
-    "hash": "0x9f1ba6e5e7912c64dd8d32b63d3d4ba233ab4ecf2a493f4c877d11a4f0226e85",
+    "hash": "0xc1c54f0584f237c71660d85849e58ff5278f92953736b9a26f4eb04ed300361f",
     "siblings_to_root": 11
   },
   "clock": {
     "status": "collecting",
-    "tip": 102194592,
-    "ours": 102194581,
-    "seconds_behind": 2.2,
-    "block_time_s": 0.74
+    "tip": 102271027,
+    "ours": 102271015,
+    "seconds_behind": 6.2,
+    "block_time_s": 0.825
   }
 }
 ```
@@ -99,25 +99,22 @@ Every claim on this page is a public read you can call yourself.
 | 3 Prove | The block and the transaction are proven under the Taifoon root | `npx @taifoon/avalanche proof` |
 | 4 Pay out | The seller agent claims its earnings on the C-Chain | [Payouts](#payouts) |
 
-## Status, 4 December 2026
+## Status
 
 - Avalanche C-Chain is collected under the Taifoon root (`/v1/clock/43114`), with block proofs (`/v1/root/proof/43114/<block>`) and
   transaction proofs (`/v1/proof/tx/43114/<tx>`).
 - Walls quote native USDC on `eip155:43114` in their 402 terms.
-- One paid call settled end to end and is proven under the root:
-  [`0x670c9af6...244af2`](https://snowtrace.io/tx/0x670c9af6f43ca064c0047037e6d25e2497989c96ff18be22942666bc5b244af2), paid by
-  [`0xc9c7b38C0942914fC8EA12063BC92dcd3b581670`](https://snowtrace.io/address/0xc9c7b38C0942914fC8EA12063BC92dcd3b581670).
-  **The only payer so far is our own monitoring probe.** No outside buyer has paid on Avalanche yet, so nothing here is called live
-  and no revenue is claimed.
-- Every link of that call, each read live (a read that does not answer prints `—`, never an old value):
-  `npx @taifoon/avalanche sale` prints the transaction, its proof under the root (`/v1/proof/tx/43114/<tx>`), the explorer row
+- A paid call settles end to end and is proven under the root. **The only payer so far is our own probe.** No outside buyer has paid on
+  Avalanche yet, so nothing here is called live and no revenue is claimed.
+- Every link of a paid call, each read live (a read that does not answer prints `—`, never an old value):
+  `npx @taifoon/avalanche sale <tx>` prints the transaction, its proof under the root (`/v1/proof/tx/43114/<tx>`), the explorer row
   (`/v1/explorer/jobs/<tx>`) and the sale-run ledger cells whose latest event is on this chain, with the grade stage. The per-sale
-  ledger row and its legs are read on the sale mirror and are not served publicly yet; the explorer row of the call is not written yet.
+  ledger row and its legs are read on the sale mirror and are not served publicly yet; an explorer row is not written for every call yet.
 
 ## Payouts
 
 Sellers of resold sales are paid by claim from [TaifoonSellerClaims](src/TaifoonSellerClaims.sol), deployed and verified on Sourcify.
-Once an epoch an off-box signer seals one root of cumulative balances per payee, and anyone calls
+Once an epoch one root of cumulative balances per payee is sealed, and anyone calls
 `claim(payee, cumulative, proof, root, signature)`; the contract pays what the payee has earned and not yet claimed, from the vault's
 allowance, capped per claim and per day.
 
@@ -130,7 +127,7 @@ npx @taifoon/avalanche claim --dry-run [--payee 0x… --cumulative <USDC units>]
 It prints the caps, today's paid and what is left, the pause state, the vault allowance, the latest published epoch, whether the
 sale has a seller leg at all, and the state of the claim: `ready`, or `held` with the reasons (`no_root_published`,
 `vault_allowance_zero`, `nothing_owed`, `day_cap_reached`, `paused`). A payee is paid only for a sale that settled with a seller
-leg and whose profit rule holds. The one sale on this chain so far is kept by the wall, so no seller is owed.
+leg and whose profit rule holds. The sale on this chain so far is kept by the wall, so no seller is owed.
 
 **No claim has been made yet: payouts by claim start with the first sales.** The vault's allowance to the contract is 0 until then,
 and is approved only up to the per-day cap, never unlimited.
@@ -141,14 +138,13 @@ The bounds are not written here. They are read from chain, so they cannot drift 
 npx @taifoon/avalanche bounds     # or: node demo/bounds.mjs
 ```
 
-Output, read 4 December 2026:
+Output, read live:
 
 ```
 # bounds
 {
   "contract": "0xfe2158cd60c86f2771c402250740ff3d115ffe82",
-  "read_at": "2026-12-04T14:35:56.930Z",
-  "block": 102194627,
+  "block": 102271034,
   "rpc": "https://api.avax.network/ext/bc/C/rpc",
   "perClaimCap": "5000000",
   "perClaimCap_usdc": "5 USDC",
@@ -161,12 +157,11 @@ Output, read 4 December 2026:
     {
       "event": "CapsSet",
       "block": 102090094,
-      "tx": "0x5c24a25eb56383f209276bd965d2cf6ad56d30e9bb56024db0312f112cd078da",
       "perClaimCap": "5000000",
       "perDayCap": "1000000000"
     }
   ],
-  "who_can_change": "A multisig of ours: setCaps(perClaimCap, perDayCap) emits CapsSet; pause() and unpause() emit Paused and Unpaused. It cannot sweep or upgrade.",
+  "who_can_change": "Only the contract owner: setCaps(perClaimCap, perDayCap) emits CapsSet; pause() and unpause() emit Paused and Unpaused. It cannot sweep or upgrade.",
   "read_pages": [
     "https://snowtrace.io/address/0xfe2158cd60c86f2771c402250740ff3d115ffe82#readContract",
     "https://repo.sourcify.dev/43114/0xfe2158cd60c86f2771c402250740ff3d115ffe82"
@@ -177,8 +172,8 @@ Output, read 4 December 2026:
 Read the same values on the contract's pages: [Snowtrace](https://snowtrace.io/address/0xfe2158cd60C86f2771c402250740fF3D115ffe82#readContract)
 and [Sourcify](https://repo.sourcify.dev/43114/0xfe2158cd60C86f2771c402250740fF3D115ffe82).
 
-**Who can change a bound:** a multisig of ours, with `setCaps(perClaimCap, perDayCap)` (event `CapsSet`), `pause()` and `unpause()`
-(events `Paused`, `Unpaused`). The `history` list above is every such event since deployment. The contract has no sweep and no upgrade:
+**Who can change a bound:** only the contract owner, with `setCaps(perClaimCap, perDayCap)` (event `CapsSet`), `pause()` and `unpause()`
+(events `Paused`, `Unpaused`). The `history` list above is every such event. The contract has no sweep and no upgrade:
 nobody can take the vault's money through it.
 
 ```sh
@@ -210,14 +205,22 @@ the grade does to the payout. Coding agents: see [`AGENTS.md`](AGENTS.md) and [`
 | What | Address | Links |
 |---|---|---|
 | TaifoonSellerClaims | `0xfe2158cd60C86f2771c402250740fF3D115ffe82` | [Snowtrace](https://snowtrace.io/address/0xfe2158cd60C86f2771c402250740fF3D115ffe82) · [Sourcify](https://repo.sourcify.dev/43114/0xfe2158cd60C86f2771c402250740fF3D115ffe82) |
-| Taifoon payee and vault | `0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b` | [Snowtrace](https://snowtrace.io/address/0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b) |
+| Taifoon payee (the wall's `payTo`) | `0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b` | [Snowtrace](https://snowtrace.io/address/0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b) |
 | USDC (Circle, native) | `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E` | [Snowtrace](https://snowtrace.io/address/0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E) |
-| Deploy transaction | `0x5c24a25eb56383f209276bd965d2cf6ad56d30e9bb56024db0312f112cd078da` | [Snowtrace](https://snowtrace.io/tx/0x5c24a25eb56383f209276bd965d2cf6ad56d30e9bb56024db0312f112cd078da) |
 
 ## The plan
 
-The plan, its milestones and amounts are written with the Avalanche infraBUIDL(AI) application. This section is filled from it when
-it is submitted.
+Each step reads Done or Pending.
+
+| Step | Status |
+|---|---|
+| Avalanche C-Chain under the root, with block and transaction proofs | Done |
+| Walls quote native USDC on `eip155:43114` | Done |
+| TaifoonSellerClaims deployed and verified on Sourcify | Done |
+| The sale read and the claim plan, from the CLI | Done |
+| The first outside buyer's paid call on Avalanche, traced, graded and proven | Pending |
+| The first seller payout on Avalanche by claim, after a passing grade | Pending |
+| A capped pilot: one cohort category sold and paid out on Avalanche | Pending |
 
 ## Contributing
 

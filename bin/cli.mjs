@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 // Taifoon on Avalanche C-Chain. Reads only: nothing here signs, sends or needs a key. Node 18+, no packages.
-//   npx @taifoon/avalanche [all|terms|proof|bounds|plan|sale|claim --dry-run|help]
+//   npx @taifoon/avalanche [all|terms|proof|bounds|plan|sale [tx]|claim --dry-run|help]
 const COORD = process.env.COORD ?? 'https://coord.taifoon.dev';
 const RPCS = [process.env.AVAX_RPC, 'https://api.avax.network/ext/bc/C/rpc', 'https://avalanche-c-chain-rpc.publicnode.com'].filter(Boolean);
 const CHAIN = 43114;
 const LOGS_API = `https://api.routescan.io/v2/network/mainnet/evm/${CHAIN}/etherscan/api`;
 const NET = `eip155:${CHAIN}`;
 const WALL = 'data.onchain_query';
-const PROOF_TX = '0x670c9af6f43ca064c0047037e6d25e2497989c96ff18be22942666bc5b244af2';
 const CLAIMS = '0xfe2158cd60c86f2771c402250740ff3d115ffe82';
-const DEPLOY_TX = '0x5c24a25eb56383f209276bd965d2cf6ad56d30e9bb56024db0312f112cd078da';
+const DEPLOY_BLOCK = 102090094;
 const SEL = { claimed: '0xc884ef83', paidOnDay: '0x26ed41ed', latest: '0x52bfe789', perClaimCap: '0x0c27092e', perDayCap: '0xecc0ffe8', paused: '0x5c975abb', fundsFrom: '0xb3756f5e', token: '0xfc0c546a', allowance: '0xdd62ed3e' };
 const TOPIC = {
   CapsSet: '0x9f018708d80293ae51583d43213b697a25c139d11620717f5948750937b90967',
@@ -52,7 +51,19 @@ async function terms() {
   return { http: r.status, resource: t.resource?.url, accept };
 }
 
-async function proof() {
+/** the transaction to prove: the one you name, else the first one of a block a few minutes behind the tip, so its proof is served */
+async function proofTx(cmd) {
+  if (process.argv[2] === cmd && process.argv[3]) return process.argv[3];
+  const head = Number(BigInt(await rpc('eth_blockNumber', [])));
+  for (let n = head - 2000; n > head - 2100; n--) {
+    const b = await rpc('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]);
+    if (b?.transactions?.length) return b.transactions[0];
+  }
+  throw new Error(`${cmd}: no transaction found near block ${head}; name one: ${cmd} <tx>`);
+}
+
+async function proof(tx) {
+  const PROOF_TX = tx ?? await proofTx('proof');
   const { body: d } = await coord(`/v1/proof/tx/${CHAIN}/${PROOF_TX}`);
   const { body: c } = await coord(`/v1/clock/${CHAIN}`);
   const { body: b } = await coord(`/v1/root/proof/${CHAIN}/${d.block_number}`);
@@ -87,12 +98,11 @@ async function bounds() {
   const fundsFrom = `0x${(await call(CLAIMS, SEL.fundsFrom, tag)).slice(26)}`;
   const token = `0x${(await call(CLAIMS, SEL.token, tag)).slice(26)}`;
   const allowance = await word(`${SEL.allowance}${pad(fundsFrom)}${pad(CLAIMS)}`, token);
-  const from = (await rpc('eth_getTransactionReceipt', [DEPLOY_TX])).blockNumber;
-  const logs = (await eventLogs(from, head)).filter((l) => Object.values(TOPIC).includes(l.topics[0]));
+  const logs = (await eventLogs(DEPLOY_BLOCK, head)).filter((l) => Object.values(TOPIC).includes(l.topics[0]));
   const history = logs.map((l) => {
     const name = Object.keys(TOPIC).find((k) => TOPIC[k] === l.topics[0]);
     const v = name === 'CapsSet' ? { perClaimCap: BigInt(`0x${l.data.slice(2, 66)}`).toString(), perDayCap: BigInt(`0x${l.data.slice(66, 130)}`).toString() } : {};
-    return { event: name, block: Number(l.blockNumber), tx: l.transactionHash, ...v };
+    return { event: name, block: Number(l.blockNumber), ...v };
   });
   return {
     contract: CLAIMS, read_at: new Date().toISOString(), block: Number(head), rpc: rpcUrl,
@@ -101,7 +111,7 @@ async function bounds() {
     paused: paused === 1n,
     vault_allowance: allowance.toString(), vault_allowance_usdc: usdc(allowance),
     history,
-    who_can_change: 'A multisig of ours: setCaps(perClaimCap, perDayCap) emits CapsSet; pause() and unpause() emit Paused and Unpaused. It cannot sweep or upgrade.',
+    who_can_change: 'Only the contract owner: setCaps(perClaimCap, perDayCap) emits CapsSet; pause() and unpause() emit Paused and Unpaused. It cannot sweep or upgrade.',
     read_pages: [`https://snowtrace.io/address/${CLAIMS}#readContract`, `https://repo.sourcify.dev/${CHAIN}/${CLAIMS}`],
   };
 }
@@ -128,7 +138,8 @@ const get = async (url) => { try { const r = await fetch(url); const body = awai
 
 // The paid call as a reviewer clicks through it: the transaction, the explorer row, the ledger cells and the proof. A read that does not answer prints a dash.
 async function sale() {
-  const [job, run, p] = await Promise.all([get(`${EXPLORER}/${PROOF_TX}`), get(SALE_RUN), proof().catch(() => null)]);
+  const PROOF_TX = await proofTx('sale');
+  const [job, run, p] = await Promise.all([get(`${EXPLORER}/${PROOF_TX}`), get(SALE_RUN), proof(PROOF_TX).catch(() => null)]);
   const cells = (run?.cells ?? []).filter((c) => c.last?.chain === String(CHAIN));
   return {
     tx: PROOF_TX, snowtrace: `https://snowtrace.io/tx/${PROOF_TX}`,
@@ -136,7 +147,6 @@ async function sale() {
     explorer_row: job?.row ?? job?.job ?? DASH,
     ledger_read: run ? SALE_RUN : DASH,
     ledger_cells_ending_on_43114: run ? { read_at: run.generated_at, note: 'aggregate cells of the one sale run whose latest event is on this chain; the per-sale row is read on the sale mirror, not served here', stages: cells.map((c) => ({ stage: c.stage, outcomes: c.outcomes, last_at: c.last.at })) } : DASH,
-    payer: 'our own monitoring probe: not an outside buyer, not revenue',
   };
 }
 
@@ -191,7 +201,7 @@ async function claim() {
 const sections = { terms, proof, bounds, plan, sale, claim };
 const arg = process.argv[2] ?? 'all';
 if (arg === 'help' || arg === '--help' || !(arg === 'all' || sections[arg])) {
-  console.log('npx @taifoon/avalanche [all|terms|proof|bounds|plan [your-account]|sale|claim --dry-run [--payee 0x.. --cumulative units]]\n  terms   the live HTTP 402 terms of a wall on Avalanche\n  proof   a real paid transaction and its proof under the Taifoon root, plus the C-Chain clock\n  bounds  the payout contract\'s caps, pause state, vault allowance and CapsSet history, read from chain\n  plan    the payment your agent would sign; nothing is signed or sent\n  sale    the paid call: transaction, proof, explorer row and ledger cells; a read that does not answer prints a dash\n  claim   --dry-run: the claim plan of a seller whose sale settled here, within the caps read from chain; nothing is signed or sent');
+  console.log('npx @taifoon/avalanche [all|terms|proof [tx]|bounds|plan [your-account]|sale [tx]|claim --dry-run [--payee 0x.. --cumulative units]]\n  terms   the live HTTP 402 terms of a wall on Avalanche\n  proof [tx]  a C-Chain transaction (yours, or one a few minutes behind the tip) and its proof under the Taifoon root, plus the C-Chain clock\n  bounds  the payout contract\'s caps, pause state, vault allowance and CapsSet history, read from chain\n  plan    the payment your agent would sign; nothing is signed or sent\n  sale [tx]  a paid call (name its transaction): transaction, proof, explorer row and ledger cells; a read that does not answer prints a dash\n  claim   --dry-run: the claim plan of a seller whose sale settled here, within the caps read from chain; nothing is signed or sent');
   process.exit(arg === 'help' || arg === '--help' ? 0 : 1);
 }
 for (const name of arg === 'all' ? ['terms', 'proof', 'bounds', 'plan', 'sale'] : [arg]) {

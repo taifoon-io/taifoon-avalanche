@@ -42,7 +42,7 @@ Output of `npx @taifoon/avalanche terms` and `proof`, read live (`proof` picks a
     "network": "eip155:43114",
     "amount": "16000",
     "asset": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
-    "payTo": "0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b",
+    "payTo": "<the Taifoon payee account>",
     "maxTimeoutSeconds": 300,
     "extra": {
       "name": "USD Coin",
@@ -205,7 +205,7 @@ the grade does to the payout. Coding agents: see [`AGENTS.md`](AGENTS.md) and [`
 | What | Address | Links |
 |---|---|---|
 | TaifoonSellerClaims | `0xfe2158cd60C86f2771c402250740fF3D115ffe82` | [Snowtrace](https://snowtrace.io/address/0xfe2158cd60C86f2771c402250740fF3D115ffe82) · [Sourcify](https://repo.sourcify.dev/43114/0xfe2158cd60C86f2771c402250740fF3D115ffe82) |
-| Taifoon payee (the wall's `payTo`) | `0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b` | [Snowtrace](https://snowtrace.io/address/0x3574999dd4c96eB73Bd6e11D4177010C83E14f5b) |
+| Taifoon payee (the wall's `payTo`) | read from the wall's terms | `GET /v1/x402/class/data.onchain_query` |
 | USDC (Circle, native) | `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E` | [Snowtrace](https://snowtrace.io/address/0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E) |
 
 ## The plan

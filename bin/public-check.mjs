@@ -17,8 +17,10 @@ const SELF = new Set(['public-check.mjs', 'public-guard-hashes.json', 'public-ch
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const HEX = /0x[0-9a-fA-F]{40,64}/g;
 const B58 = /[1-9A-HJ-NP-Za-km-z]{32,44}/g;
-const FUND = /\b(fund(s|ed|ing)?|top-?ups?|cctp)\b/i;
-const ACCOUNT = /\b(payee|vault|treasury)\b/i;
+const FUND = '(?:fund(?:s|ed|ing)?|top-?ups?|cctp(?: v2)?)';
+const ACCOUNT = '(?:payee|vault|treasury)';
+// the two words within five words of each other, either order (a minified file is one line, so the line is no unit)
+const NEAR = new RegExp(`\\b${FUND}\\b(?:\\W+\\w+){0,5}?\\W+\\b${ACCOUNT}\\b|\\b${ACCOUNT}\\b(?:\\W+\\w+){0,5}?\\W+\\b${FUND}\\b`, 'i');
 const normHex = (a) => a.slice(2).toLowerCase().replace(/^0+/, '');
 
 /** the findings of one text: [{line, kind}] (pure) */
@@ -27,7 +29,7 @@ export function scan(text, hashes = vendored(), { funding = true } = {}) {
   text.split('\n').forEach((ln, i) => {
     if ((ln.match(HEX) ?? []).some((a) => hashes.has(sha(normHex(a))))) out.push({ line: i + 1, kind: 'address of ours' });
     else if ((ln.match(B58) ?? []).some((a) => hashes.has(sha(a)))) out.push({ line: i + 1, kind: 'address of ours' });
-    if (funding && FUND.test(ln) && ACCOUNT.test(ln)) out.push({ line: i + 1, kind: 'funding of an account of ours' });
+    if (funding && NEAR.test(ln)) out.push({ line: i + 1, kind: 'funding of an account of ours' });
   });
   return out;
 }

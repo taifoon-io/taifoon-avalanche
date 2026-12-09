@@ -1,0 +1,9 @@
+{
+  "name": "taifoon-avalanche-examples",
+  "private": true,
+  "type": "module",
+  "description": "Dependencies of the examples only; the CLI at the repo root needs none.",
+  "dependencies": {
+    "viem": "2.21.55"
+  }
+}

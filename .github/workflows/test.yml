@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: node --check bin/cli.mjs
+      - run: node --test test/*.test.mjs
+      - run: node bin/cli.mjs proof --json | jq -e .proof.proven
       - name: live reads (402 terms, proof, bounds, plan); nothing is signed or sent
         run: |
           for c in terms proof bounds plan; do node bin/cli.mjs "$c" > "$c.out" || { cat "$c.out"; exit 1; }; done

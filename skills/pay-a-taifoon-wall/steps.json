@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "id": "terms",
+   "says": "Read the wall's 402 terms on the C-Chain: the amount in USDC units, the asset (native USDC), `payTo` and how long a signature stands.",
+   "run": [
+    {"sh": "node bin/cli.mjs terms --json", "expect": {"json": ["terms.http", "terms.accept.network", "terms.accept.payTo", "terms.accept.amount"]}}
+   ]
+  },
+  {
+   "id": "plan",
+   "says": "Build the EIP-3009 `TransferWithAuthorization` your account signs: the domain of native USDC, a fresh nonce, `validBefore` within the wall's window. Nothing is signed here.",
+   "run": [
+    {"sh": "node bin/cli.mjs plan $PAYER --json", "expect": {"json": ["plan.domain.verifyingContract", "plan.message.to", "plan.message.nonce"]}}
+   ]
+  },
+  {
+   "id": "sign",
+   "says": "Sign it with the paying account's own key and get the `PAYMENT-SIGNATURE` value (an x402 v2 payment payload, base64). The example's dependencies install once with `npm ci` in `examples/`.",
+   "run": [
+    {"sh": "AGENT_KEY=0x… node examples/sign-and-retry.mjs"}
+   ],
+   "ci": false,
+   "why": "it signs with your key: CI holds none"
+  },
+  {
+   "id": "retry",
+   "says": "Retry the call with that header and the wall's input. The answer is the work, with a `PAYMENT-RESPONSE` header naming the settlement transaction; a refused payment answers 402 with the reason, and nothing is charged.",
+   "run": [
+    {"sh": "curl -X POST https://coord.taifoon.dev/v1/x402/class/data.onchain_query -H 'content-type: application/json' -H 'PAYMENT-SIGNATURE: <the value>' -d '{\"token\":\"0x…\",\"chain\":\"base\"}'"}
+   ],
+   "ci": false,
+   "why": "it spends USDC"
+  },
+  {
+   "id": "prove",
+   "says": "Prove the settlement transaction under the Taifoon root.",
+   "run": [
+    {"sh": "node bin/cli.mjs proof $TX --json", "expect": {"json": ["proof.proven", "proof.block", "proof.block_proof.hash"]}}
+   ]
+  },
+  {
+   "id": "grade",
+   "says": "Grade the delivery (default; skip it to opt out). See `grade-a-delivery`."
+  }
+ ]
+}

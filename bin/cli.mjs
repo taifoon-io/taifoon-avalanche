@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 // Taifoon on Avalanche C-Chain. Reads only: nothing here signs, sends or needs a key. Node 18+, no packages.
-//   npx @taifoon/avalanche [all|terms|proof|bounds|plan|sale [tx]|claim --dry-run|help]
+//   npx @taifoon/avalanche [all|terms|proof|bounds|plan|sale [tx]|claim --dry-run|help] [--json]
+import { readFileSync } from 'node:fs';
+
+// every sentence the CLI prints, by key (bin/text.json)
+const TEXT = JSON.parse(readFileSync(new URL('./text.json', import.meta.url), 'utf8'));
 const COORD = process.env.COORD ?? 'https://coord.taifoon.dev';
 const RPCS = [process.env.AVAX_RPC, 'https://api.avax.network/ext/bc/C/rpc', 'https://avalanche-c-chain-rpc.publicnode.com'].filter(Boolean);
 const CHAIN = 43114;
-const LOGS_API = `https://api.routescan.io/v2/network/mainnet/evm/${CHAIN}/etherscan/api`;
+const LOGS_API = process.env.LOGS_API ?? `https://api.routescan.io/v2/network/mainnet/evm/${CHAIN}/etherscan/api`;
 const NET = `eip155:${CHAIN}`;
 const WALL = 'data.onchain_query';
 const CLAIMS = '0xfe2158cd60c86f2771c402250740ff3d115ffe82';
@@ -16,7 +20,8 @@ const TOPIC = {
   Unpaused: '0x5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa',
 };
 
-const out = (o) => console.log(JSON.stringify(o, null, 2));
+const JSON_OUT = process.argv.includes('--json');
+const ARGS = process.argv.slice(2).filter((a) => a !== '--json');
 const usdc = (n) => `${Number(n) / 1e6} USDC`;
 const pad = (a) => a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
 
@@ -53,7 +58,7 @@ async function terms() {
 
 /** the transaction to prove: the one you name, else the first one of a block a few minutes behind the tip, so its proof is served */
 async function proofTx(cmd) {
-  if (process.argv[2] === cmd && process.argv[3]) return process.argv[3];
+  if (ARGS[0] === cmd && ARGS[1]) return ARGS[1];
   const head = Number(BigInt(await rpc('eth_blockNumber', [])));
   for (let n = head - 2000; n > head - 2100; n--) {
     const b = await rpc('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]);
@@ -109,20 +114,20 @@ async function bounds() {
     perClaimCap: perClaimCap.toString(), perClaimCap_usdc: usdc(perClaimCap),
     perDayCap: perDayCap.toString(), perDayCap_usdc: usdc(perDayCap),
     paused: paused === 1n,
-    vault_allowance: allowance.toString(), vault_allowance_usdc: usdc(allowance),
+    allowance: allowance.toString(), allowance_usdc: usdc(allowance),
     history,
-    who_can_change: 'Only the contract owner: setCaps(perClaimCap, perDayCap) emits CapsSet; pause() and unpause() emit Paused and Unpaused. It cannot sweep or upgrade.',
+    who_can_change: TEXT.who_can_change,
     read_pages: [`https://snowtrace.io/address/${CLAIMS}#readContract`, `https://repo.sourcify.dev/${CHAIN}/${CLAIMS}`],
   };
 }
 
 async function plan() {
-  const from = process.argv[3] ?? '0xYOUR_AGENT_ACCOUNT';
+  const from = ARGS[1] ?? '0xYOUR_AGENT_ACCOUNT';
   const { accept } = await terms();
   const validBefore = Math.floor(Date.now() / 1000) + (accept.maxTimeoutSeconds ?? 300);
   const nonce = `0x${[...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
   return {
-    note: 'The EIP-3009 authorization your agent signs. Nothing is signed or sent here; send the signed payload in the PAYMENT-SIGNATURE header of the retried call.',
+    note: TEXT.plan_note,
     primaryType: 'TransferWithAuthorization',
     domain: { name: accept.extra?.name, version: accept.extra?.version, chainId: CHAIN, verifyingContract: accept.asset },
     types: { TransferWithAuthorization: ['from:address', 'to:address', 'value:uint256', 'validAfter:uint256', 'validBefore:uint256', 'nonce:bytes32'] },
@@ -146,15 +151,15 @@ async function sale() {
     proof: p?.proven ? { block: p.block, proven: p.proven, read: `${COORD}/v1/proof/tx/${CHAIN}/${PROOF_TX}` } : DASH,
     explorer_row: job?.row ?? job?.job ?? DASH,
     ledger_read: run ? SALE_RUN : DASH,
-    ledger_cells_ending_on_43114: run ? { read_at: run.generated_at, note: 'aggregate cells of the one sale run whose latest event is on this chain; the per-sale row is read on the sale mirror, not served here', stages: cells.map((c) => ({ stage: c.stage, outcomes: c.outcomes, last_at: c.last.at })) } : DASH,
+    ledger_cells_ending_on_43114: run ? { read_at: run.generated_at, note: TEXT.ledger_note, stages: cells.map((c) => ({ stage: c.stage, outcomes: c.outcomes, last_at: c.last.at })) } : DASH,
   };
 }
 
 // The claim of a seller whose sale settled here: the contract's caps, pause and allowance read live, then what one claim would pay.
 // Nothing is signed or sent. A payee and its cumulative balance (from the sealed root) turn the state into the claim's amount.
 async function claim() {
-  const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 3 ? process.argv[i + 1] : undefined; };
-  if (!process.argv.includes('--dry-run')) throw new Error('claim only plans: run it with --dry-run');
+  const arg = (k) => { const i = ARGS.indexOf(`--${k}`); return i > 1 ? ARGS[i + 1] : undefined; };
+  if (!ARGS.includes('--dry-run')) throw new Error('claim only plans: run it with --dry-run');
   const payee = arg('payee'); const cumulative = arg('cumulative');
   if (payee && !/^0x[0-9a-fA-F]{40}$/.test(payee)) throw new Error('--payee is a 0x address');
   if (cumulative && !/^\d{1,30}$/.test(cumulative)) throw new Error('--cumulative is whole USDC units (6 decimals)');
@@ -170,13 +175,13 @@ async function claim() {
   const run = await get(SALE_RUN);
   const paidCells = (run?.cells ?? []).filter((c) => c.last?.chain === String(CHAIN) && c.stage === 'paid');
   const seller_leg = !run ? DASH : paidCells.length && paidCells.every((c) => Object.keys(c.outcomes ?? {}).every((k) => k === 'kept'))
-    ? 'none read: the paid stage of the cells ending on this chain reads kept (the wall keeps the sale), so no seller is owed' : paidCells.length ? 'owed: see ledger cells' : 'no sale paid on this chain in the ledger read';
+    ? TEXT.seller_leg_kept : paidCells.length ? 'owed: see ledger cells' : 'no sale paid on this chain in the ledger read';
   const left = paidToday >= perDay ? 0n : perDay - paidToday;
   const held = [];
   const isPaused = paused === 1n;
   if (isPaused) held.push('paused');
   if (epoch === 0n) held.push('no_root_published');
-  if (allowance === 0n) held.push('vault_allowance_zero');
+  if (allowance === 0n) held.push('allowance_zero');
   let due = null; let claimed = null;
   if (payee && cumulative) {
     claimed = await word(`${SEL.claimed}${pad(payee)}`);
@@ -184,27 +189,33 @@ async function claim() {
     due = [owed, perClaim, left].reduce((a, b) => (b < a ? b : a));
     if (owed === 0n) held.push('nothing_owed');
     if (owed > 0n && left === 0n) held.push('day_cap_reached');
-    if (due > allowance && !held.includes('vault_allowance_zero')) held.push('vault_allowance_below_due');
+    if (due > allowance && !held.includes('allowance_zero')) held.push('allowance_below_due');
   }
   return {
     dry_run: true, nothing_signed_or_sent: true, contract: CLAIMS, read_at: new Date().toISOString(), block: Number(head),
     caps: { per_claim: usdc(perClaim), per_day: usdc(perDay), paid_today: usdc(paidToday), left_today: usdc(left) },
-    vault_allowance: usdc(allowance), paused: isPaused, latest_epoch: Number(epoch),
+    allowance: usdc(allowance), paused: isPaused, latest_epoch: Number(epoch),
     sale_seller_leg: seller_leg,
-    ...(due === null ? { claim: 'give --payee and --cumulative (the payee’s cumulative balance from the sealed root) to plan one claim' }
+    ...(due === null ? { claim: TEXT.claim_needs_payee }
       : { claim: { payee, cumulative: usdc(BigInt(cumulative)), claimed: usdc(claimed), would_pay: usdc(due) } }),
-    state: held.length ? `held: ${held.join(', ')}` : 'ready: the keeper may push it',
-    sends_with: 'claim(payee, cumulative, proof, root, signature), or claimMany(epoch, claims) for the keeper; the proof and signature come from the sealed root, never from this tool',
+    state: held.length ? `held: ${held.join(', ')}` : TEXT.claim_ready,
+    sends_with: TEXT.sends_with,
   };
 }
 
 const sections = { terms, proof, bounds, plan, sale, claim };
-const arg = process.argv[2] ?? 'all';
+const arg = ARGS[0] ?? 'all';
 if (arg === 'help' || arg === '--help' || !(arg === 'all' || sections[arg])) {
-  console.log('npx @taifoon/avalanche [all|terms|proof [tx]|bounds|plan [your-account]|sale [tx]|claim --dry-run [--payee 0x.. --cumulative units]]\n  terms   the live HTTP 402 terms of a wall on Avalanche\n  proof [tx]  a C-Chain transaction (yours, or one a few minutes behind the tip) and its proof under the Taifoon root, plus the C-Chain clock\n  bounds  the payout contract\'s caps, pause state, vault allowance and CapsSet history, read from chain\n  plan    the payment your agent would sign; nothing is signed or sent\n  sale [tx]  a paid call (name its transaction): transaction, proof, explorer row and ledger cells; a read that does not answer prints a dash\n  claim   --dry-run: the claim plan of a seller whose sale settled here, within the caps read from chain; nothing is signed or sent');
+  console.log(TEXT.help);
   process.exit(arg === 'help' || arg === '--help' ? 0 : 1);
 }
 for (const name of arg === 'all' ? ['terms', 'proof', 'bounds', 'plan', 'sale'] : [arg]) {
-  console.log(`# ${name}`);
-  try { out(await sections[name]()); } catch (e) { console.log(`# ${name} failed: ${e.message}`); process.exitCode = 1; }
+  if (!JSON_OUT) console.log(`# ${name}`);
+  try {
+    const r = await sections[name]();
+    console.log(JSON_OUT ? JSON.stringify({ [name]: r }) : JSON.stringify(r, null, 2));
+  } catch (e) {
+    console.log(JSON_OUT ? JSON.stringify({ [name]: { error: e.message } }) : `# ${name} failed: ${e.message}`);
+    process.exitCode = 1;
+  }
 }

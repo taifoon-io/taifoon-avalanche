@@ -1,0 +1,23 @@
+{
+ "PAYER": {
+  "says": "the address of the paying C-Chain account",
+  "ci": {
+   "from": "node -e \"console.log(JSON.stringify({ a: '0x000000000000000000000000000000000000dEaD' }))\"",
+   "path": "a"
+  }
+ },
+ "TX": {
+  "says": "a C-Chain transaction hash (the settlement in the `PAYMENT-RESPONSE` header)",
+  "ci": {
+   "from": "node bin/cli.mjs proof --json",
+   "path": "proof.tx"
+  }
+ },
+ "DECISION": {
+  "says": "the decision id a grade returned",
+  "ci": {
+   "from": "curl -fsS https://coord.taifoon.dev/v1/jev/jobs",
+   "path": "jobs[].decision_id"
+  }
+ }
+}

@@ -1,0 +1,38 @@
+$ npx -y @taifoon/avalanche grade
+# grade
+{
+  "jobs": [
+    {
+      "decision_id": "decision-1797015518912-3f7236d747",
+      "verdict": "complete",
+      "code_checks": "6/6",
+      "digest": "0x3f7236d74799198dc8ec1fb221390df1087beae35d572cd810562f0902662ca8"
+    },
+    {
+      "decision_id": "decision-1797015512756-9b20ae3801",
+      "verdict": "hard_fail",
+      "code_checks": "3/4",
+      "digest": "0x9b20ae3801d22577dc6b46e940c52c969ed92db105a26e44853bbe584d367656"
+    },
+    {
+      "decision_id": "decision-1797013560695-2e1c268735",
+      "verdict": "hard_fail",
+      "code_checks": "7/8",
+      "digest": "0x2e1c2687355c2c48181bb7288722702f3b9111ba4a496a3e648a653ca971bcb1"
+    },
+    {
+      "decision_id": "decision-1797013555948-b9e606d4d6",
+      "verdict": "hard_fail",
+      "code_checks": "7/8",
+      "digest": "0xb9e606d4d6177cf7cf81fe9d66fe6cedc9f302f9972d5705484e2e0a8cfdc55e"
+    },
+    {
+      "decision_id": "decision-1797013553022-b4ad4632d3",
+      "verdict": "hard_fail",
+      "code_checks": "7/8",
+      "digest": "0xb4ad4632d3400ac7cb9c2db92348bf76aa756728736cf0045df1af17f32b57e1"
+    }
+  ]
+}
+→ the 5 newest graded jobs; one in full: npx -y @taifoon/avalanche grade decision-1797015518912-3f7236d747
+EXIT 0

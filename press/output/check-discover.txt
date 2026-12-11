@@ -1,0 +1,3 @@
+$ npx -y @taifoon/avalanche discover | tail -1
+→ 88 Taifoon services take USDC on Avalanche: https://coord.taifoon.dev/.well-known/x402
+EXIT 0

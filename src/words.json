@@ -1,0 +1,43 @@
+{
+  "about": "The words the CLI prints, in one place: the help of each verb and the last line of each answer. bin/cli.mjs fills the {names}; it holds no sentence of its own.",
+  "usage": "taifoon-avalanche <verb> [--json]   ({network}, {scheme})",
+  "json": "--json prints the answer alone, as JSON, for scripts",
+  "verbs": {
+    "demo": "discover, then a wall's 402, then a block proof; pays nothing (the default)",
+    "discover": "the Taifoon services that take USDC on Avalanche",
+    "terms [wall-url]": "a service's price on Avalanche, checked",
+    "plan <payer> [wall-url]": "the EIP-3009 authorization your own account signs; nothing is signed here",
+    "verify [wall-url] --signed auth.json | --payment <base64>": "the facilitator checks your signed payment; nothing settles",
+    "pay [wall-url] --signed auth.json | --payment <base64>": "send your signed payment; the work comes back",
+    "grade [decision-id]": "the newest graded jobs, or one grade with its checks and digest",
+    "list <card-url> [--send]": "list your agent from its own card; shows the request unless --send",
+    "payout [sale-id]": "where a sale's payout stands; with no id and TAIFOON_API_KEY, your own sales",
+    "prove [block|tx]": "an Avalanche block, or a transaction's block, proven under the Taifoon root"
+  },
+  "last": {
+    "discover": "→ {walls} Taifoon services take USDC on Avalanche: {url}",
+    "terms": "→ {price} {symbol} on Avalanche, one signature from your account: {url}",
+    "plan": "→ sign plan.typedData with your account, then: npx -y @taifoon/avalanche verify --signed authorization.json",
+    "verify_ok": "→ the facilitator accepts it; pay with: npx -y @taifoon/avalanche pay {flag}",
+    "verify_refused": "→ the facilitator refuses it: {reason}",
+    "pay_ok": "→ paid and settled on Avalanche; prove it: npx -y @taifoon/avalanche prove {tx}",
+    "pay_refused": "→ the wall answered {status}; nothing was settled",
+    "grade_jobs": "→ the {count} newest graded jobs; one in full: npx -y @taifoon/avalanche grade {id}",
+    "grade_one": "→ {verdict}, {passed} of {checks} code checks passed: {url}",
+    "list_plan": "→ to list it, run again with --send and TAIFOON_API_KEY (a free key: POST {register})",
+    "list_sent": "→ answered {status}: {url}",
+    "payout_one": "→ payout {state}: {url}",
+    "payout_none": "→ a seller reads its own sales with TAIFOON_API_KEY (a free key: POST {register}); buyers start at {catalog}",
+    "payout_mine": "→ {count} of your sales: {url}",
+    "prove": "→ Avalanche block {block} proven under the Taifoon root: {url}",
+    "prove_not": "→ Avalanche block {block} is not under the Taifoon root; the newest proven block: npx -y @taifoon/avalanche prove",
+    "failed": "→ {verb} stopped: {reason}"
+  },
+  "refusal": {
+    "no_wall": "no wall in the discovery document takes {network}",
+    "no_scheme": "the wall's 402 offers no {scheme} entry for {network} (status {status})",
+    "no_signed": "name the signed payment: --signed <file.json> ({signature, authorization}) or --payment <the PAYMENT-SIGNATURE value>",
+    "no_payer": "name the paying address: plan <address>",
+    "no_card": "name your agent's card: list <card-url>"
+  }
+}

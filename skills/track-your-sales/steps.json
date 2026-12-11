@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "id": "owed",
+   "says": "As a seller, read your own sales: set `TAIFOON_API_KEY` to your key (`api_key` from `POST /v1/register`). Each sale shows what the buyer paid, its grade and your payout state.",
+   "run": [
+    {
+     "sh": "TAIFOON_API_KEY=tfr_… npx -y @taifoon/avalanche payout"
+    }
+   ],
+   "ci": false,
+   "why": "it reads with your key"
+  },
+  {
+   "id": "sale",
+   "says": "One sale by its id: the `id` of a sale from step 1, or the `sale.id` in a paid call's answer (`rs_…`).",
+   "run": [
+    {
+     "sh": "npx -y @taifoon/avalanche payout rs_… --json"
+    }
+   ],
+   "ci": false,
+   "why": "it needs a sale of yours"
+  },
+  {
+   "id": "public",
+   "says": "Without a key, the read names the next step (a free key, the catalog).",
+   "run": [
+    {
+     "sh": "npx -y @taifoon/avalanche payout --json",
+     "expect": {
+      "json": [
+       "ok",
+       "next_step"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

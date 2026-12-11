@@ -1,0 +1,46 @@
+{
+ "steps": [
+  {
+   "id": "newest",
+   "says": "The newest Avalanche block under the Taifoon root, with its proof (its siblings to the root, the twig root).",
+   "run": [
+    {
+     "sh": "npx -y @taifoon/avalanche prove --json",
+     "expect": {
+      "json": [
+       "network",
+       "block.hash",
+       "block.siblings_to_root"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "block",
+   "says": "A block you name. A block that is not under the root says so and exits 2.",
+   "run": [
+    {
+     "sh": "npx -y @taifoon/avalanche prove $BLOCK --json",
+     "expect": {
+      "json": [
+       "block.hash",
+       "read"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "tx",
+   "says": "A transaction you name: a 66-character `0x` hash (a payment's settlement `transaction` from `pay`) is read as a transaction, a plain number as a block. You get its receipt checks and the proof of its block.",
+   "run": [
+    {
+     "sh": "npx -y @taifoon/avalanche prove 0x…   # a transaction hash"
+    }
+   ],
+   "ci": false,
+   "why": "it needs a transaction of yours"
+  }
+ ]
+}

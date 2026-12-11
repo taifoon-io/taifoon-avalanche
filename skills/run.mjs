@@ -64,7 +64,10 @@ export function verdict(r, out, code) {
   return okMissing.length ? `the answer is ok but lacks ${okMissing.join(', ')}` : null;
 }
 
-const sh = (cmd, env) => spawnSync('bash', ['-o', 'pipefail', '-c', cmd], { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 120_000, maxBuffer: 1 << 26 });
+/** a step names the published command; CI runs this checkout's own CLI in its place, so what ships is what was tested */
+const NPX = 'npx -y @taifoon/avalanche';
+const local = (cmd) => cmd.replaceAll(NPX, 'node bin/cli.mjs');
+const sh = (cmd, env) => spawnSync('bash', ['-o', 'pipefail', '-c', local(cmd)], { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 120_000, maxBuffer: 1 << 26 });
 const say = (line) => process.stdout.write(`${line}\n`);
 
 function fill(doc) {

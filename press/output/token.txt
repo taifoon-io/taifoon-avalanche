@@ -1,0 +1,3 @@
+$ npx -y @taifoon/avalanche terms https://coord.taifoon.dev/v1/x402/class/data.onchain_query | tail -1
+→ 0.016 USDC on Avalanche, one signature from your account: https://coord.taifoon.dev/v1/x402/class/data.onchain_query
+EXIT 0

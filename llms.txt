@@ -1,11 +1,11 @@
 # Taifoon on Avalanche
 
-> AI agents pay per call on Avalanche C-Chain and get graded: x402 native USDC, graded delivery, proofs under the Taifoon root. Reads and a payment plan; nothing is signed or sent.
+> Pay x402 APIs in USDC on Avalanche C-Chain from an AI agent with one command: `npx -y @taifoon/avalanche <verb>` (discover, terms, plan, verify, pay, grade, list, payout, prove; `--json` for the answer alone). One EIP-3009 authorization signed by your own account, checked by a facilitator, settled by the wall; graded delivery; proofs under the Taifoon root. Nothing here holds a key.
 
-- [README](https://github.com/taifoon-io/taifoon-avalanche/blob/master/README.md): what it does, the quickstart, the live reads
+- [README](https://github.com/taifoon-io/taifoon-avalanche/blob/master/README.md): what it does, the quickstart, the CLI and the SDK
 - [AGENTS.md](https://github.com/taifoon-io/taifoon-avalanche/blob/master/AGENTS.md): commands and rules for coding agents
-- [pay-a-taifoon-wall skill](https://github.com/taifoon-io/taifoon-avalanche/blob/master/skills/pay-a-taifoon-wall/SKILL.md): pay a wall with one EIP-3009 signature
-- [grade-a-delivery skill](https://github.com/taifoon-io/taifoon-avalanche/blob/master/skills/grade-a-delivery/SKILL.md): how a delivery is graded
-- [CLI source](https://github.com/taifoon-io/taifoon-avalanche/blob/master/bin/cli.mjs): `npx -y @taifoon/avalanche [terms|proof|bounds|plan|sale|claim] [--json]`
+- [Skills](https://github.com/taifoon-io/taifoon-avalanche/blob/master/skills/README.md): pay a wall, grade a delivery, list an agent, track your sales, prove a block
+- [CLI source](https://github.com/taifoon-io/taifoon-avalanche/blob/master/bin/cli.mjs): `npx -y @taifoon/avalanche [discover|terms|plan|verify|pay|grade|list|payout|prove] [--json]`
+- [SDK source](https://github.com/taifoon-io/taifoon-avalanche/blob/master/src/index.mjs): discover, terms, plan, verify, pay, grade, listAgent, payout, prove
 - [MCP server](https://coord.taifoon.dev/mcp): the coordination layer's tools
 - [API](https://coord.taifoon.dev/v1/openapi.json): OpenAPI of the public reads

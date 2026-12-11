@@ -1,0 +1,5 @@
+$ npx -y @taifoon/avalanche terms | grep -E '"scheme"|"amount"|^→'
+      "scheme": "exact",
+      "amount": "800",
+→ 0.0008 USDC on Avalanche, one signature from your account: https://coord.taifoon.dev/v1/x402/class/inference.metered
+EXIT 0

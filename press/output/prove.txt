@@ -1,0 +1,22 @@
+$ npx -y @taifoon/avalanche prove
+# prove
+{
+  "network": "eip155:43114",
+  "clock": {
+    "status": "collecting",
+    "ours": 102867873,
+    "tip": 102867884,
+    "block_time_s": 1.01
+  },
+  "proven": true,
+  "block": {
+    "number": 102867873,
+    "hash": "0x4723af0fced1158ed57dc2b882ff965cd93356fa93602ad41ab2c635d227df45",
+    "siblings_to_root": 11,
+    "twig_root": "0x9d5c8066c4659cf742ee7499064ba9cbb154dce8ca669de64f47cdfbd05dc4cf",
+    "mini_mmr_root": "0xdb2f2e924a27fe1ed50c1fc54e316be60b33e0291b492bcb7d319d80774073ab"
+  },
+  "read": "https://coord.taifoon.dev/v1/root/proof/43114/102867873"
+}
+→ Avalanche block 102867873 proven under the Taifoon root: https://coord.taifoon.dev/v1/root/proof/43114/102867873
+EXIT 0

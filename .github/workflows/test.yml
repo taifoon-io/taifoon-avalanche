@@ -3,6 +3,8 @@ on:
   push:
     branches: [master]
   pull_request:
+permissions:
+  contents: read
 jobs:
   seller-claims:
     runs-on: ubuntu-latest
@@ -17,21 +19,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - run: node --check bin/cli.mjs
-      - run: node --test test/*.test.mjs
-      - run: node bin/cli.mjs proof --json | jq -e .proof.proven
-      - name: live reads (402 terms, proof, bounds, plan); nothing is signed or sent
+      - run: npm ci
+      - name: offline tests (the typed data held to viem's)
+        run: npm test
+      - name: live reads (the chain, the walls' 402s, a plan, the facilitator's refusal, a block proof); nothing is signed or sent
+        run: npm run test:live
+      - name: the demo stops at the 402
         run: |
-          for c in terms proof bounds plan; do node bin/cli.mjs "$c" > "$c.out" || { cat "$c.out"; exit 1; }; done
-          grep -q '"http": 402' terms.out
-          grep -q '"proof_state": "proven"' proof.out
-          grep -q '"paused": false' bounds.out
-      - name: the claim plan (caps read from chain) and the sale read; nothing is signed or sent
+          node bin/cli.mjs demo > demo.out && grep -q '"status": 402' demo.out
+      - name: the vendored rail has its shape
         run: |
-          node bin/cli.mjs claim --dry-run > claim.out
-          node bin/cli.mjs sale > sale.out
-          grep -q '"nothing_signed_or_sent": true' claim.out
-          grep -q '"per_claim": "5 USDC"' claim.out
+          curl -fsSL https://github.com/cue-lang/cue/releases/download/v0.11.0/cue_v0.11.0_linux_amd64.tar.gz | tar xz -C "$RUNNER_TEMP" cue
+          "$RUNNER_TEMP/cue" vet -c cue/avalanche.cue coord-lang/avalanche.json
       - run: npm pack --dry-run
-      - name: no owner, signer or key field in the output
-        run: "! grep -iE '\"(owner|signer)\"|private' *.out"

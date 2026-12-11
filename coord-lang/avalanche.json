@@ -1,0 +1,23 @@
+{
+  "generated_from": "coord lang/gen/pay-in.json (doors, facilitators) and lang/gen/settle-rule.json (pay_tokens), by scripts/vendor.mjs; never edit by hand",
+  "network": "eip155:43114",
+  "chain_id": 43114,
+  "token": {
+    "symbol": "USDC",
+    "address": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+    "decimals": 6,
+    "eip712": {
+      "name": "USD Coin",
+      "version": "2"
+    }
+  },
+  "facilitator": {
+    "id": "ultravioleta",
+    "url": "https://facilitator.ultravioletadao.xyz",
+    "docs": "https://facilitator.ultravioletadao.xyz/",
+    "x402_version": 2,
+    "scheme": "exact",
+    "body": "top-level"
+  },
+  "gas": "the facilitator pays the gas: the buyer holds the dollar token only"
+}

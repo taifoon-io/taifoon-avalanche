@@ -1,16 +1,65 @@
 {
   "name": "@taifoon/avalanche",
-  "version": "0.1.1",
-  "description": "Taifoon on Avalanche C-Chain: live x402 USDC terms, a proven payment, the seller-claims contract's bounds read from chain, and the plan of a payment. Reads only.",
+  "version": "0.2.0",
+  "description": "Pay x402 APIs in USDC on Avalanche C-Chain from an AI agent, in one npx command: discover services, read the price, plan and verify an EIP-3009 payment, pay, read the grade, prove the block. Holds no key.",
   "type": "module",
-  "bin": { "taifoon-avalanche": "bin/cli.mjs" },
-  "files": ["bin", "README.md", "LICENSE"],
-  "engines": { "node": ">=18" },
-  "scripts": { "start": "node bin/cli.mjs", "check": "node --check bin/cli.mjs", "test": "node --test test/*.test.mjs" },
-  "repository": { "type": "git", "url": "git+https://github.com/taifoon-io/taifoon-avalanche.git" },
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "bin": {
+    "taifoon-avalanche": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/cli.mjs",
+    "src/index.mjs",
+    "src/words.json",
+    "coord-lang",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node bin/cli.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:live": "LIVE=1 node --test test/*.test.mjs",
+    "demo": "node bin/cli.mjs demo",
+    "prepublishOnly": "npm test && node skills/run.mjs --check"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/taifoon-io/taifoon-avalanche.git"
+  },
   "homepage": "https://github.com/taifoon-io/taifoon-avalanche#readme",
   "bugs": "https://github.com/taifoon-io/taifoon-avalanche/issues",
-  "keywords": ["avalanche", "x402", "ai-agents", "agent-payments", "usdc", "mcp", "erc-3009", "taifoon"],
+  "keywords": [
+    "avalanche",
+    "avalanche-c-chain",
+    "x402",
+    "x402-payments",
+    "ai-agents",
+    "agent-payments",
+    "agentic-payments",
+    "usdc",
+    "stablecoin-payments",
+    "pay-per-call",
+    "http-402",
+    "erc-3009",
+    "eip-3009",
+    "mcp",
+    "agent-skills",
+    "cli",
+    "npx",
+    "taifoon"
+  ],
   "license": "MIT",
-  "publishConfig": { "access": "public", "provenance": true }
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "author": "Taifoon (https://www.taifoon.io)",
+  "devDependencies": {
+    "viem": "^2.21.55"
+  }
 }

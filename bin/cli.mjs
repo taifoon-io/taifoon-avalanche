@@ -1,221 +1,135 @@
 #!/usr/bin/env node
-// Taifoon on Avalanche C-Chain. Reads only: nothing here signs, sends or needs a key. Node 18+, no packages.
-//   npx @taifoon/avalanche [all|terms|proof|bounds|plan|sale [tx]|claim --dry-run|help] [--json]
+// taifoon-avalanche: Taifoon's x402 walls on Avalanche from a terminal. Reads and unsigned plans by default; `pay` sends only a payment
+// the payer signed with its own account. Nothing here holds a key. Every word it prints comes from src/words.json.
 import { readFileSync } from 'node:fs';
+import { RAIL, SCHEME, authorizationPayload, coord, discover, envelope, listAgent, pay, payout, plan, prove, readPaymentHeader, terms, verify } from '../src/index.mjs';
 
-// every sentence the CLI prints, by key (bin/text.json)
-const TEXT = JSON.parse(readFileSync(new URL('./text.json', import.meta.url), 'utf8'));
-const COORD = process.env.COORD ?? 'https://coord.taifoon.dev';
-const RPCS = [process.env.AVAX_RPC, 'https://api.avax.network/ext/bc/C/rpc', 'https://avalanche-c-chain-rpc.publicnode.com'].filter(Boolean);
-const CHAIN = 43114;
-const LOGS_API = process.env.LOGS_API ?? `https://api.routescan.io/v2/network/mainnet/evm/${CHAIN}/etherscan/api`;
-const NET = `eip155:${CHAIN}`;
-const WALL = 'data.onchain_query';
-const CLAIMS = '0xfe2158cd60c86f2771c402250740ff3d115ffe82';
-const DEPLOY_BLOCK = 102090094;
-const SEL = { claimed: '0xc884ef83', paidOnDay: '0x26ed41ed', latest: '0x52bfe789', perClaimCap: '0x0c27092e', perDayCap: '0xecc0ffe8', paused: '0x5c975abb', fundsFrom: '0xb3756f5e', token: '0xfc0c546a', allowance: '0xdd62ed3e' };
-const TOPIC = {
-  CapsSet: '0x9f018708d80293ae51583d43213b697a25c139d11620717f5948750937b90967',
-  Paused: '0x62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a258',
-  Unpaused: '0x5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa',
+const W = JSON.parse(readFileSync(new URL('../src/words.json', import.meta.url), 'utf8'));
+const COORD = process.env.TAIFOON_COORD ?? 'https://coord.taifoon.dev';
+const BOOL = ['send', 'json'];
+const argv = process.argv.slice(2);
+const flag = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
+const has = (name) => argv.includes(`--${name}`);
+const pos = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--') && !BOOL.includes(argv[i - 1].slice(2))));
+const isTx = (v) => /^0x[0-9a-fA-F]{64}$/.test(v ?? '');
+const fill = (tpl, vars = {}) => tpl.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
+const refuse = (key, vars) => { throw new Error(fill(W.refusal[key], vars)); };
+/** USDC units as a decimal amount, trailing zeros cut */
+const units = (n) => { const d = RAIL.token.decimals; const s = String(n).padStart(d + 1, '0'); return `${s.slice(0, -d)}.${s.slice(-d)}`.replace(/\.?0+$/, ''); };
+/** a 402 entry as a payer needs to read it: what to pay, to whom, in what window */
+const shown = (a) => ({ scheme: a.scheme, network: a.network, amount: a.amount, asset: a.asset, payTo: a.payTo, maxTimeoutSeconds: a.maxTimeoutSeconds, extra: a.extra });
+
+/** the wall a command works on: the URL given, else the first class wall of the discovery document */
+async function wallOf(url) {
+  if (url) return { resource: url, method: flag('method') ?? 'POST' };
+  const walls = await discover();
+  const w = walls.find((x) => x.method === 'POST' && x.resource.includes('/v1/x402/class/')) ?? walls[0];
+  if (!w) refuse('no_wall', { network: RAIL.network });
+  return w;
+}
+const body = () => (flag('body') ? JSON.parse(flag('body')) : {});
+async function acceptOf(url) {
+  const w = await wallOf(url);
+  const t = await terms(w.resource, { method: w.method, body: body() });
+  const a = t.accepts.find((x) => x.scheme === SCHEME);
+  if (!a) refuse('no_scheme', { scheme: SCHEME, network: RAIL.network, status: t.status });
+  return { wall: w, accept: a, resource: t.resource };
+}
+/** the signed payment named on the command line: --signed <file.json> ({signature, authorization}) or --payment <a PAYMENT-SIGNATURE value> */
+function signed() {
+  if (flag('signed')) return { payload: authorizationPayload(JSON.parse(readFileSync(flag('signed'), 'utf8'))), flag: `--signed ${flag('signed')}` };
+  if (flag('payment')) return { payload: authorizationPayload(readPaymentHeader(flag('payment')).payload), flag: '--payment <value>' };
+  return refuse('no_signed');
+}
+
+/** each verb answers { out, last, refused? }: the JSON a script reads, the one line a person shares, and exit 2 when a payment was refused */
+const verbs = {
+  async discover() {
+    const walls = await discover();
+    return { out: { network: RAIL.network, walls: walls.length, first: walls.slice(0, 8).map((w) => ({ resource: w.resource, method: w.method })) },
+      last: fill(W.last.discover, { walls: walls.length, url: `${COORD}/.well-known/x402` }) };
+  },
+  async terms() {
+    const w = await wallOf(pos[1]);
+    const t = await terms(w.resource, { method: w.method, body: body() });
+    return { out: { wall: w.resource, status: t.status, x402Version: t.x402Version, accepts: t.accepts.map(shown), refused: t.refused },
+      last: fill(W.last.terms, { price: t.accepts[0] ? units(t.accepts[0].amount) : '—', symbol: RAIL.token.symbol, url: w.resource }) };
+  },
+  async plan() {
+    if (!pos[1]) refuse('no_payer');
+    const { wall, accept } = await acceptOf(pos[2]);
+    return { out: { wall: wall.resource, accept: shown(accept), plan: await plan(accept, { payer: pos[1] }) }, last: W.last.plan };
+  },
+  async verify() {
+    const s = signed();
+    const { accept, resource } = await acceptOf(pos[1]);
+    const v = await verify(accept, s.payload, resource);
+    return { out: v, refused: !v.isValid, last: v.isValid ? fill(W.last.verify_ok, { flag: s.flag }) : fill(W.last.verify_refused, { reason: v.reason }) };
+  },
+  async pay() {
+    const s = signed();
+    const { wall, accept, resource } = await acceptOf(pos[1]);
+    const p = await pay(wall.resource, envelope(accept, s.payload, resource), { method: wall.method, body: body() });
+    const tx = p.settlement?.transaction;
+    return { out: { wall: wall.resource, ...p }, refused: !tx, last: tx ? fill(W.last.pay_ok, { tx }) : fill(W.last.pay_refused, { status: p.status }) };
+  },
+  async grade() {
+    if (pos[1]) {
+      const d = await coord(`/v1/judge/decisions/${encodeURIComponent(pos[1])}`);
+      if (!d.decision) throw new Error(d.code ?? d.error ?? 'decision_not_found');
+      const x = d.decision; const checks = x.code_checks ?? [];
+      return { out: { id: x.id, kind: x.kind, verdict: x.verdict, reason: x.reason, code_checks: checks, rubric: x.v, digest: x.digest, verdict_digest: x.verdict_digest },
+        last: fill(W.last.grade_one, { verdict: x.verdict, passed: checks.filter((c) => c.ok).length, checks: checks.length, url: `${COORD}/v1/judge/decisions/${x.id}` }) };
+    }
+    const j = await coord('/v1/jev/jobs?limit=5');
+    if (!Array.isArray(j.jobs)) throw new Error(j.code ?? j.error ?? 'jobs_unread');
+    const jobs = j.jobs.map((x) => ({ decision_id: x.decision_id, verdict: x.verdict, code_checks: `${(x.code_checks ?? []).filter((c) => c.ok).length}/${(x.code_checks ?? []).length}`, digest: x.digest }));
+    return { out: { jobs }, last: fill(W.last.grade_jobs, { count: jobs.length, id: jobs[0]?.decision_id ?? '<decision-id>' }) };
+  },
+  async list() {
+    if (!pos[1]) refuse('no_card');
+    const r = await listAgent({ cardUrl: pos[1], apiKey: process.env.TAIFOON_API_KEY, send: has('send') });
+    return { out: r, last: r.status ? fill(W.last.list_sent, { status: r.status, url: r.request.url }) : fill(W.last.list_plan, { register: `${COORD}/v1/register` }) };
+  },
+  async payout() {
+    const key = process.env.TAIFOON_API_KEY;
+    const p = await payout(pos[1], { apiKey: key });
+    if (pos[1]) {
+      if (!p.sale) throw new Error(p.code ?? p.error ?? 'sale_not_found');
+      const s = p.sale;
+      return { out: { id: s.id, class: s.class, network: s.payment?.network, paid: units(s.payment?.paid_units ?? 0), payout: s.payout?.state, payout_tx: s.payout?.tx ?? null,
+        grade: p.delivery?.grade?.verdict ?? null }, last: fill(W.last.payout_one, { state: s.payout?.state ?? '—', url: `${COORD}/v1/resale/sales/${s.id}` }) };
+    }
+    if (key && Array.isArray(p.sales)) return { out: { sales: p.sales }, last: fill(W.last.payout_mine, { count: p.sales.length, url: `${COORD}/v1/resale/sales?mine=1` }) };
+    const catalog = p.next_step?.http?.url ?? `${COORD}/v1/catalog`;
+    const register = p.get_key?.http?.url ?? `${COORD}/v1/register`;
+    return { out: { ok: p.ok ?? false, next_step: { catalog, register } }, last: fill(W.last.payout_none, { register, catalog }) };
+  },
+  async prove() {
+    const p = await prove(isTx(pos[1]) ? { tx: pos[1] } : pos[1] ? { block: Number(pos[1]) } : {});
+    return { out: p, refused: !p.proven, last: fill(p.proven ? W.last.prove : W.last.prove_not, { block: p.block.number, url: p.read }) };
+  },
 };
 
-const JSON_OUT = process.argv.includes('--json');
-const ARGS = process.argv.slice(2).filter((a) => a !== '--json');
-const usdc = (n) => `${Number(n) / 1e6} USDC`;
-const pad = (a) => a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+const help = [fill(W.usage, { network: RAIL.network, scheme: SCHEME }),
+  ...Object.entries(W.verbs).map(([v, what]) => `  ${v.padEnd(58)} ${what}`), `  ${W.json}`].join('\n');
 
-async function coord(path, init) {
-  const r = await fetch(`${COORD}${path}`, init);
-  return { status: r.status, headers: r.headers, body: await r.json().catch(() => null) };
-}
-
-let rpcUrl;
-async function rpc(method, params) {
-  let last;
-  for (const url of rpcUrl ? [rpcUrl] : RPCS) {
-    try {
-      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-      const j = await r.json();
-      if (j.error) throw new Error(`${method}: ${j.error.message}`);
-      rpcUrl = url;
-      return j.result;
-    } catch (e) { last = e; }
-  }
-  throw last;
-}
-const call = (to, data, block) => rpc('eth_call', [{ to, data }, block]);
-
-async function terms() {
-  const r = await coord(`/v1/x402/class/${WALL}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-  const header = r.headers.get('payment-required');
-  if (!header) throw new Error(`no payment-required header, http ${r.status}`);
-  const t = JSON.parse(Buffer.from(header, 'base64').toString('utf8'));
-  const accept = t.accepts.find((a) => a.network === NET);
-  if (!accept) throw new Error(`no accept for ${NET}`);
-  return { http: r.status, resource: t.resource?.url, accept };
-}
-
-/** the transaction to prove: the one you name, else the first one of a block a few minutes behind the tip, so its proof is served */
-async function proofTx(cmd) {
-  if (ARGS[0] === cmd && ARGS[1]) return ARGS[1];
-  const head = Number(BigInt(await rpc('eth_blockNumber', [])));
-  for (let n = head - 2000; n > head - 2100; n--) {
-    const b = await rpc('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]);
-    if (b?.transactions?.length) return b.transactions[0];
-  }
-  throw new Error(`${cmd}: no transaction found near block ${head}; name one: ${cmd} <tx>`);
-}
-
-async function proof(tx) {
-  const PROOF_TX = tx ?? await proofTx('proof');
-  const { body: d } = await coord(`/v1/proof/tx/${CHAIN}/${PROOF_TX}`);
-  const { body: c } = await coord(`/v1/clock/${CHAIN}`);
-  const { body: b } = await coord(`/v1/root/proof/${CHAIN}/${d.block_number}`);
-  return {
-    tx: PROOF_TX, explorer: `https://snowtrace.io/tx/${PROOF_TX}`,
-    ok: d.ok, block: d.block_number, finalized: d.is_finalized, proven: d.proven, proof_state: d.proof_state, checks: d.checks,
-    block_proof: { hash: b?.block_hash, siblings_to_root: b?.block_siblings?.length },
-    clock: { status: c?.status, tip: c?.tip, ours: c?.ours, seconds_behind: c?.seconds_behind, block_time_s: c?.block_time_s },
-  };
-}
-
-// Routescan serves the whole range in one call; if it is down, the public RPC is asked in 50,000-block steps.
-async function eventLogs(from, head) {
+const cmd = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'demo';
+if (cmd === 'help' || has('help')) { console.log(help); process.exit(0); }
+if (cmd !== 'demo' && !verbs[cmd]) { console.log(help); process.exit(1); }
+const json = has('json');
+const names = cmd === 'demo' ? ['discover', 'terms', 'prove'] : [cmd];
+const all = {};
+for (const name of names) {
   try {
-    const r = await fetch(`${LOGS_API}?module=logs&action=getLogs&address=${CLAIMS}&fromBlock=${BigInt(from)}&toBlock=${head}`);
-    const j = await r.json();
-    if (Array.isArray(j.result)) return j.result.filter((l) => BigInt(l.blockNumber) <= head);
-  } catch { /* Routescan unreachable: the RPC route below answers */ }
-  const logs = [];
-  for (let a = BigInt(from); a <= head; a += 50000n) {
-    const b = a + 49999n < head ? a + 49999n : head;
-    logs.push(...await rpc('eth_getLogs', [{ address: CLAIMS, fromBlock: `0x${a.toString(16)}`, toBlock: `0x${b.toString(16)}` }]));
-  }
-  return logs;
-}
-
-async function bounds() {
-  const head = BigInt(await rpc('eth_blockNumber', []));
-  const tag = `0x${head.toString(16)}`;
-  const word = async (sel, to = CLAIMS) => BigInt(await call(to, sel, tag));
-  const [perClaimCap, perDayCap, paused] = await Promise.all([word(SEL.perClaimCap), word(SEL.perDayCap), word(SEL.paused)]);
-  const fundsFrom = `0x${(await call(CLAIMS, SEL.fundsFrom, tag)).slice(26)}`;
-  const token = `0x${(await call(CLAIMS, SEL.token, tag)).slice(26)}`;
-  const allowance = await word(`${SEL.allowance}${pad(fundsFrom)}${pad(CLAIMS)}`, token);
-  const logs = (await eventLogs(DEPLOY_BLOCK, head)).filter((l) => Object.values(TOPIC).includes(l.topics[0]));
-  const history = logs.map((l) => {
-    const name = Object.keys(TOPIC).find((k) => TOPIC[k] === l.topics[0]);
-    const v = name === 'CapsSet' ? { perClaimCap: BigInt(`0x${l.data.slice(2, 66)}`).toString(), perDayCap: BigInt(`0x${l.data.slice(66, 130)}`).toString() } : {};
-    return { event: name, block: Number(l.blockNumber), ...v };
-  });
-  return {
-    contract: CLAIMS, read_at: new Date().toISOString(), block: Number(head), rpc: rpcUrl,
-    perClaimCap: perClaimCap.toString(), perClaimCap_usdc: usdc(perClaimCap),
-    perDayCap: perDayCap.toString(), perDayCap_usdc: usdc(perDayCap),
-    paused: paused === 1n,
-    allowance: allowance.toString(), allowance_usdc: usdc(allowance),
-    history,
-    who_can_change: TEXT.who_can_change,
-    read_pages: [`https://snowtrace.io/address/${CLAIMS}#readContract`, `https://repo.sourcify.dev/${CHAIN}/${CLAIMS}`],
-  };
-}
-
-async function plan() {
-  const from = ARGS[1] ?? '0xYOUR_AGENT_ACCOUNT';
-  const { accept } = await terms();
-  const validBefore = Math.floor(Date.now() / 1000) + (accept.maxTimeoutSeconds ?? 300);
-  const nonce = `0x${[...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
-  return {
-    note: TEXT.plan_note,
-    primaryType: 'TransferWithAuthorization',
-    domain: { name: accept.extra?.name, version: accept.extra?.version, chainId: CHAIN, verifyingContract: accept.asset },
-    types: { TransferWithAuthorization: ['from:address', 'to:address', 'value:uint256', 'validAfter:uint256', 'validBefore:uint256', 'nonce:bytes32'] },
-    message: { from, to: accept.payTo, value: accept.amount, validAfter: '0', validBefore: String(validBefore), nonce },
-    price: usdc(accept.amount),
-  };
-}
-
-const SALE_RUN = process.env.SALE_RUN ?? 'https://api.taifoon.dev/coordination/sale-run.json';
-const EXPLORER = process.env.EXPLORER ?? 'https://taifoon.io/api/coordination/explorer/jobs';
-const DASH = '—';
-const get = async (url) => { try { const r = await fetch(url); const body = await r.json().catch(() => null); return r.ok && body?.ok !== false ? body : null; } catch { return null; } };
-
-// The paid call as a reviewer clicks through it: the transaction, the explorer row, the ledger cells and the proof. A read that does not answer prints a dash.
-async function sale() {
-  const PROOF_TX = await proofTx('sale');
-  const [job, run, p] = await Promise.all([get(`${EXPLORER}/${PROOF_TX}`), get(SALE_RUN), proof(PROOF_TX).catch(() => null)]);
-  const cells = (run?.cells ?? []).filter((c) => c.last?.chain === String(CHAIN));
-  return {
-    tx: PROOF_TX, snowtrace: `https://snowtrace.io/tx/${PROOF_TX}`,
-    proof: p?.proven ? { block: p.block, proven: p.proven, read: `${COORD}/v1/proof/tx/${CHAIN}/${PROOF_TX}` } : DASH,
-    explorer_row: job?.row ?? job?.job ?? DASH,
-    ledger_read: run ? SALE_RUN : DASH,
-    ledger_cells_ending_on_43114: run ? { read_at: run.generated_at, note: TEXT.ledger_note, stages: cells.map((c) => ({ stage: c.stage, outcomes: c.outcomes, last_at: c.last.at })) } : DASH,
-  };
-}
-
-// The claim of a seller whose sale settled here: the contract's caps, pause and allowance read live, then what one claim would pay.
-// Nothing is signed or sent. A payee and its cumulative balance (from the sealed root) turn the state into the claim's amount.
-async function claim() {
-  const arg = (k) => { const i = ARGS.indexOf(`--${k}`); return i > 1 ? ARGS[i + 1] : undefined; };
-  if (!ARGS.includes('--dry-run')) throw new Error('claim only plans: run it with --dry-run');
-  const payee = arg('payee'); const cumulative = arg('cumulative');
-  if (payee && !/^0x[0-9a-fA-F]{40}$/.test(payee)) throw new Error('--payee is a 0x address');
-  if (cumulative && !/^\d{1,30}$/.test(cumulative)) throw new Error('--cumulative is whole USDC units (6 decimals)');
-  const head = BigInt(await rpc('eth_blockNumber', [])); const tag = `0x${head.toString(16)}`;
-  const word = async (sel, to = CLAIMS) => BigInt(await call(to, sel, tag));
-  const day = BigInt((await rpc('eth_getBlockByNumber', [tag, false])).timestamp) / 86400n;
-  const [perClaim, perDay, paused, paidToday] = await Promise.all([word(SEL.perClaimCap), word(SEL.perDayCap), word(SEL.paused), word(`${SEL.paidOnDay}${day.toString(16).padStart(64, '0')}`)]);
-  const fundsFrom = `0x${(await call(CLAIMS, SEL.fundsFrom, tag)).slice(26)}`;
-  const token = `0x${(await call(CLAIMS, SEL.token, tag)).slice(26)}`;
-  const allowance = await word(`${SEL.allowance}${pad(fundsFrom)}${pad(CLAIMS)}`, token);
-  const latest = await call(CLAIMS, SEL.latest, tag);
-  const epoch = BigInt(`0x${latest.slice(2, 66) || '0'}`);
-  const run = await get(SALE_RUN);
-  const paidCells = (run?.cells ?? []).filter((c) => c.last?.chain === String(CHAIN) && c.stage === 'paid');
-  const seller_leg = !run ? DASH : paidCells.length && paidCells.every((c) => Object.keys(c.outcomes ?? {}).every((k) => k === 'kept'))
-    ? TEXT.seller_leg_kept : paidCells.length ? 'owed: see ledger cells' : 'no sale paid on this chain in the ledger read';
-  const left = paidToday >= perDay ? 0n : perDay - paidToday;
-  const held = [];
-  const isPaused = paused === 1n;
-  if (isPaused) held.push('paused');
-  if (epoch === 0n) held.push('no_root_published');
-  if (allowance === 0n) held.push('allowance_zero');
-  let due = null; let claimed = null;
-  if (payee && cumulative) {
-    claimed = await word(`${SEL.claimed}${pad(payee)}`);
-    const owed = BigInt(cumulative) > claimed ? BigInt(cumulative) - claimed : 0n;
-    due = [owed, perClaim, left].reduce((a, b) => (b < a ? b : a));
-    if (owed === 0n) held.push('nothing_owed');
-    if (owed > 0n && left === 0n) held.push('day_cap_reached');
-    if (due > allowance && !held.includes('allowance_zero')) held.push('allowance_below_due');
-  }
-  return {
-    dry_run: true, nothing_signed_or_sent: true, contract: CLAIMS, read_at: new Date().toISOString(), block: Number(head),
-    caps: { per_claim: usdc(perClaim), per_day: usdc(perDay), paid_today: usdc(paidToday), left_today: usdc(left) },
-    allowance: usdc(allowance), paused: isPaused, latest_epoch: Number(epoch),
-    sale_seller_leg: seller_leg,
-    ...(due === null ? { claim: TEXT.claim_needs_payee }
-      : { claim: { payee, cumulative: usdc(BigInt(cumulative)), claimed: usdc(claimed), would_pay: usdc(due) } }),
-    state: held.length ? `held: ${held.join(', ')}` : TEXT.claim_ready,
-    sends_with: TEXT.sends_with,
-  };
-}
-
-const sections = { terms, proof, bounds, plan, sale, claim };
-const arg = ARGS[0] ?? 'all';
-if (arg === 'help' || arg === '--help' || !(arg === 'all' || sections[arg])) {
-  console.log(TEXT.help);
-  process.exit(arg === 'help' || arg === '--help' ? 0 : 1);
-}
-for (const name of arg === 'all' ? ['terms', 'proof', 'bounds', 'plan', 'sale'] : [arg]) {
-  if (!JSON_OUT) console.log(`# ${name}`);
-  try {
-    const r = await sections[name]();
-    console.log(JSON_OUT ? JSON.stringify({ [name]: r }) : JSON.stringify(r, null, 2));
+    const { out, last, refused } = await verbs[name]();
+    if (refused) process.exitCode = 2;
+    if (json) all[name] = out;
+    else console.log(`# ${name}\n${JSON.stringify(out, null, 2)}\n${last}`);
   } catch (e) {
-    console.log(JSON_OUT ? JSON.stringify({ [name]: { error: e.message } }) : `# ${name} failed: ${e.message}`);
     process.exitCode = 1;
+    if (json) all[name] = { ok: false, error: e.message };
+    else console.log(`# ${name}\n${fill(W.last.failed, { verb: name, reason: e.message })}`);
   }
 }
+if (json) console.log(JSON.stringify(names.length === 1 ? all[names[0]] : all, null, 2));

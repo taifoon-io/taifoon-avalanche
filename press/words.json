@@ -1,0 +1,115 @@
+{
+  "about": "The words the press images print, and the commands the announcement quotes, in one place. press/render.mjs fills the {names} and lays them out; it holds no sentence of its own. Every command is run as written and its output saved under press/output/; the ones in commands are drawn, the ones in checks only saved.",
+  "kicker": "[ INTEGRATION · AVALANCHE ]",
+  "title": [
+    "Your AI agent pays in USDC",
+    "on Avalanche, from one npx line."
+  ],
+  "sub": [
+    "One signature from your own account, one price.",
+    "Every job checked by code before the seller is paid."
+  ],
+  "ways": {
+    "account": {
+      "label": "YOUR ACCOUNT",
+      "id": "signs one authorization",
+      "line": "EIP-3009, USDC, your own key"
+    },
+    "facilitator": {
+      "label": "FACILITATOR",
+      "id": "checks, then submits it",
+      "line": "the service settles it once"
+    }
+  },
+  "center": {
+    "top": "ONE PRICE",
+    "mid": "{symbol}",
+    "bottom": "on Avalanche",
+    "foot": "{network}"
+  },
+  "footer": {
+    "left": "TAIFOON.IO",
+    "mid": "NO KEY · NO SIGN-UP · NOTHING TO INSTALL",
+    "box": "NPM · @TAIFOON/AVALANCHE"
+  },
+  "terminal": {
+    "title": "taifoon-avalanche · {network}",
+    "caption": "TAIFOON × AVALANCHE · OUTPUT OF THE COMMAND ABOVE"
+  },
+  "commands": {
+    "lines": "npx -y @taifoon/avalanche | grep '→'",
+    "prove": "npx -y @taifoon/avalanche prove",
+    "grade": "npx -y @taifoon/avalanche grade",
+    "token": "npx -y @taifoon/avalanche terms https://coord.taifoon.dev/v1/x402/class/data.onchain_query | tail -1"
+  },
+  "checks": {
+    "discover": "npx -y @taifoon/avalanche discover | tail -1",
+    "terms": "npx -y @taifoon/avalanche terms | grep -E '\"scheme\"|\"amount\"|^→'"
+  },
+  "token_card": {
+    "title": [
+      "Your agent checks a token",
+      "and sees the price first."
+    ],
+    "sub": [
+      "USDC on Avalanche, from your own account.",
+      "Nothing is signed until the agent goes ahead."
+    ]
+  },
+  "partner": {
+    "plain": true,
+    "kicker": "[ PARTNERSHIP · AVALANCHE ]",
+    "title": [
+      "Taifoon on Avalanche:",
+      "payments for AI agents."
+    ],
+    "sub": [
+      "Agents pay in USDC on Avalanche,",
+      "with one signature, at one price."
+    ],
+    "center": {
+      "top": "ONE PRICE",
+      "mid": "{symbol}",
+      "bottom": "on Avalanche",
+      "foot": ""
+    },
+    "ways": {
+      "account": {
+        "label": "YOUR ACCOUNT",
+        "line": "signs one authorization"
+      },
+      "facilitator": {
+        "label": "FACILITATOR",
+        "line": "submits it, the service settles"
+      }
+    },
+    "pillars": [
+      {
+        "label": "FIND",
+        "lines": [
+          "Taifoon services, listed",
+          "in the open discovery document"
+        ]
+      },
+      {
+        "label": "PAY",
+        "lines": [
+          "USDC on Avalanche, one",
+          "signature, one price"
+        ]
+      },
+      {
+        "label": "PROVE",
+        "lines": [
+          "every job checked by code,",
+          "every block proven"
+        ]
+      }
+    ],
+    "footer": {
+      "left": "TAIFOON.IO",
+      "mid": "AGENT PAYMENTS · CHECKED WORK · PROVEN BLOCKS",
+      "box": "AVALANCHE C-CHAIN"
+    }
+  }
+}

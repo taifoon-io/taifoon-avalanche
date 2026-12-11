@@ -1,47 +1,94 @@
 {
+ "pre": "Node 18 or newer. Every command runs with npx; nothing to install. Nothing here holds a key or signs.",
  "steps": [
   {
-   "id": "terms",
-   "says": "Read the wall's 402 terms on the C-Chain: the amount in USDC units, the asset (native USDC), `payTo` and how long a signature stands.",
+   "id": "discover",
+   "says": "Find the services that take a payment on Avalanche. Each `resource` is a service URL you can pass to the next steps.",
    "run": [
-    {"sh": "node bin/cli.mjs terms --json", "expect": {"json": ["terms.http", "terms.accept.network", "terms.accept.payTo", "terms.accept.amount"]}}
+    {
+     "sh": "npx -y @taifoon/avalanche discover --json",
+     "expect": {
+      "json": [
+       "network",
+       "walls",
+       "first"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "terms",
+   "says": "Read a service's price without paying. With no URL it reads the first service of step 1; to read another, add a `resource` from step 1 after the verb: `npx -y @taifoon/avalanche terms https://coord.taifoon.dev/v1/x402/class/<class>`. The entry is checked: the network, the USDC token, its signing domain and the window.",
+   "run": [
+    {
+     "sh": "npx -y @taifoon/avalanche terms --json",
+     "expect": {
+      "json": [
+       "status",
+       "accepts",
+       "refused"
+      ]
+     }
+    }
    ]
   },
   {
    "id": "plan",
-   "says": "Build the EIP-3009 `TransferWithAuthorization` your account signs: the domain of native USDC, a fresh nonce, `validBefore` within the wall's window. Nothing is signed here.",
+   "says": "Plan the payment for the same service (`plan $PAYER <url>`; no URL is the service of step 2): the EIP-3009 `TransferWithAuthorization` typed data, with a fresh nonce and a deadline inside the service's window, and your USDC balance read from the chain. Your account signs `plan.typedData` (viem or ethers `signTypedData`); nothing is signed here.",
    "run": [
-    {"sh": "node bin/cli.mjs plan $PAYER --json", "expect": {"json": ["plan.domain.verifyingContract", "plan.message.to", "plan.message.nonce"]}}
+    {
+     "sh": "npx -y @taifoon/avalanche plan $PAYER --json",
+     "expect": {
+      "json": [
+       "accept",
+       "plan.typedData.domain",
+       "plan.typedData.message.nonce",
+       "plan.validBefore"
+      ]
+     }
+    }
    ]
   },
   {
    "id": "sign",
-   "says": "Sign it with the paying account's own key and get the `PAYMENT-SIGNATURE` value (an x402 v2 payment payload, base64). The example's dependencies install once with `npm ci` in `examples/`.",
+   "says": "Sign it with the paying account's own key. The example reads the key from `AGENT_KEY`, writes `authorization.json` (the signature and the authorization) and prints the `PAYMENT-SIGNATURE` value; it sends nothing.",
    "run": [
-    {"sh": "AGENT_KEY=0x… node examples/sign-and-retry.mjs"}
+    {
+     "sh": "AGENT_KEY=0x… node examples/sign-and-retry.mjs"
+    }
    ],
    "ci": false,
    "why": "it signs with your key: CI holds none"
   },
   {
-   "id": "retry",
-   "says": "Retry the call with that header and the wall's input. The answer is the work, with a `PAYMENT-RESPONSE` header naming the settlement transaction; a refused payment answers 402 with the reason, and nothing is charged.",
+   "id": "verify",
+   "says": "Have the facilitator check your signed payment. It changes nothing and settles nothing. It answers `isValid`: when true, the last line names the `pay` command to run next; when false, it names the refusal reason and exits 2. Here an unsigned example shows the refusal.",
    "run": [
-    {"sh": "curl -X POST https://coord.taifoon.dev/v1/x402/class/data.onchain_query -H 'content-type: application/json' -H 'PAYMENT-SIGNATURE: <the value>' -d '{\"token\":\"0x…\",\"chain\":\"base\"}'"}
-   ],
-   "ci": false,
-   "why": "it spends USDC"
-  },
-  {
-   "id": "prove",
-   "says": "Prove the settlement transaction under the Taifoon root.",
-   "run": [
-    {"sh": "node bin/cli.mjs proof $TX --json", "expect": {"json": ["proof.proven", "proof.block", "proof.block_proof.hash"]}}
+    {
+     "sh": "npx -y @taifoon/avalanche verify --signed examples/unsigned-authorization.json --json",
+     "expect": {
+      "exit": [
+       2
+      ],
+      "json": [
+       "isValid",
+       "reason"
+      ]
+     }
+    }
    ]
   },
   {
-   "id": "grade",
-   "says": "Grade the delivery (default; skip it to opt out). See `grade-a-delivery`."
+   "id": "pay",
+   "says": "Send the signed payment with the request body the service expects. The service settles it and answers with the work; the last line names the command that proves the payment.",
+   "run": [
+    {
+     "sh": "npx -y @taifoon/avalanche pay --signed authorization.json --body '{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}'"
+    }
+   ],
+   "ci": false,
+   "why": "it spends your USDC"
   }
  ]
 }
